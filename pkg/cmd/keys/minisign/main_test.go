@@ -13,8 +13,8 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/logger"
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
+	libminisign "gitlab.com/phpboyscout/go/signing-minisign"
 	"gitlab.com/phpboyscout/go/signing/keyfile"
-	libminisign "gitlab.com/phpboyscout/go/signing/minisign"
 
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"

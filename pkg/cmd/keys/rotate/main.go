@@ -8,12 +8,13 @@ import (
 	"strings"
 	"time"
 
+	trust "gitlab.com/phpboyscout/go/signing-trust"
+
 	"github.com/spf13/cobra"
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
 	"gitlab.com/phpboyscout/go/signing/keyfile"
-	"gitlab.com/phpboyscout/go/signing/verify"
 
 	"gitlab.com/phpboyscout/sigillum/internal/rotate"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
@@ -26,8 +27,8 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 		return err
 	}
 
-	manifestPath := filepath.Join(opts.OutputDir, verify.RotationManifestFile)
-	signaturePath := filepath.Join(opts.OutputDir, verify.RotationSignatureFile)
+	manifestPath := filepath.Join(opts.OutputDir, trust.RotationManifestFile)
+	signaturePath := filepath.Join(opts.OutputDir, trust.RotationSignatureFile)
 
 	signer, backendID, err := signcmd.ResolveSigner(cmd.Context(), cmd.Flags(), opts.Backend, opts.KeyID)
 	if err != nil {
@@ -44,7 +45,7 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 		return err //nolint:wrapcheck // Build's refusals name the flag to change
 	}
 
-	manifest, signature, err := verify.SignRotationManifest(signer, m)
+	manifest, signature, err := trust.SignRotationManifest(signer, m)
 	if err != nil {
 		return err //nolint:wrapcheck // the library names the rule the manifest breaks
 	}
@@ -186,7 +187,7 @@ func readPrevious(path string) (*rotate.Previous, error) {
 	return &rotate.Previous{Manifest: manifest, Signature: signature}, nil
 }
 
-func report(w io.Writer, m verify.RotationManifest, carried rotate.Carried, authority, manifestPath, signaturePath string) error {
+func report(w io.Writer, m trust.RotationManifest, carried rotate.Carried, authority, manifestPath, signaturePath string) error {
 	var b strings.Builder
 
 	fmt.Fprintf(&b, "Wrote %s and %s\n", manifestPath, signaturePath)
@@ -224,10 +225,10 @@ func schedule(opts *RotateOptions, epochSet bool) (rotate.Request, error) {
 		return rotate.Request{}, errors.Newf("--%s must be at least 1", flagEpoch)
 	}
 
-	reason := verify.RotationReason(opts.Reason)
-	if reason != verify.RotationReasonScheduled && reason != verify.RotationReasonCompromise {
+	reason := trust.RotationReason(opts.Reason)
+	if reason != trust.RotationReasonScheduled && reason != trust.RotationReasonCompromise {
 		return rotate.Request{}, errors.Newf("--%s must be %q or %q, not %q",
-			flagReason, verify.RotationReasonScheduled, verify.RotationReasonCompromise, opts.Reason)
+			flagReason, trust.RotationReasonScheduled, trust.RotationReasonCompromise, opts.Reason)
 	}
 
 	notAfter, err := time.Parse(time.RFC3339, opts.NotAfter)

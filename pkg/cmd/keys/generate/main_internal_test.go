@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"gitlab.com/phpboyscout/go/signing/openpgpkey"
+	"gitlab.com/phpboyscout/go/signing-openpgp/openpgpkey"
 )
 
 func TestResolveOutputs(t *testing.T) {

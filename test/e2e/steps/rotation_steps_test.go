@@ -13,7 +13,8 @@ import (
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/cucumber/godog"
 
-	"gitlab.com/phpboyscout/go/signing/verify"
+	"gitlab.com/phpboyscout/go/signing-openpgp/verify"
+	trust "gitlab.com/phpboyscout/go/signing-trust"
 )
 
 const releaseKeyFile = "demo.asc"
@@ -61,7 +62,7 @@ func (w *world) releaseKeyFingerprint() (string, error) {
 
 // verifiedRotation verifies the written manifest against the key `keys
 // minisign` derives, not the authority line rotate printed about itself.
-func (w *world) verifiedRotation() (*verify.RotationManifest, error) {
+func (w *world) verifiedRotation() (*trust.RotationManifest, error) {
 	if err := w.run("keys", "minisign", "--backend", "local", "--key-id", "demo.pem"); err != nil {
 		return nil, err
 	}
@@ -70,17 +71,17 @@ func (w *world) verifiedRotation() (*verify.RotationManifest, error) {
 		return nil, err
 	}
 
-	authority, err := verify.NewRotationAuthority(strings.TrimSpace(w.stdout))
+	authority, err := trust.NewRotationAuthority(strings.TrimSpace(w.stdout))
 	if err != nil {
 		return nil, err
 	}
 
-	manifest, err := os.ReadFile(w.path(verify.RotationManifestFile))
+	manifest, err := os.ReadFile(w.path(trust.RotationManifestFile))
 	if err != nil {
 		return nil, err
 	}
 
-	signature, err := os.ReadFile(w.path(verify.RotationSignatureFile))
+	signature, err := os.ReadFile(w.path(trust.RotationSignatureFile))
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +116,7 @@ func (w *world) applyingLeavesTrustUnchanged(epoch uint64) error {
 		return err
 	}
 
-	rec, err := verify.Apply(m, verify.RotationRecord{}, agreed, time.Now())
+	rec, err := trust.Apply(m, trust.RotationRecord{}, agreed, time.Now())
 	if err != nil {
 		return err
 	}

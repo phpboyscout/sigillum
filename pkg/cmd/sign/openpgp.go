@@ -10,8 +10,8 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/logger"
 	"gitlab.com/phpboyscout/go/errors"
+	"gitlab.com/phpboyscout/go/signing-openpgp/openpgpkey"
 	"gitlab.com/phpboyscout/go/signing/local"
-	"gitlab.com/phpboyscout/go/signing/openpgpkey"
 
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 )

@@ -23,7 +23,10 @@ require (
 	gitlab.com/phpboyscout/go/forge-gitlab v0.33.2
 	gitlab.com/phpboyscout/go/signing v0.16.0
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.0
+	gitlab.com/phpboyscout/go/signing-minisign v0.1.0
+	gitlab.com/phpboyscout/go/signing-openpgp v0.1.1
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.0
+	gitlab.com/phpboyscout/go/signing-trust v0.1.0
 )
 
 require (
@@ -162,9 +165,6 @@ require (
 	gitlab.com/phpboyscout/go/output v0.2.6 // indirect
 	gitlab.com/phpboyscout/go/redact v0.3.6 // indirect
 	gitlab.com/phpboyscout/go/regexutil v0.2.3 // indirect
-	gitlab.com/phpboyscout/go/signing-minisign v0.1.0 // indirect
-	gitlab.com/phpboyscout/go/signing-openpgp v0.1.1 // indirect
-	gitlab.com/phpboyscout/go/signing-trust v0.1.0 // indirect
 	gitlab.com/phpboyscout/go/tls v0.2.3 // indirect
 	gitlab.com/phpboyscout/go/transit v0.3.2 // indirect
 	gitlab.com/phpboyscout/go/transport v0.6.6 // indirect

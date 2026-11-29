@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"gitlab.com/phpboyscout/go/signing/minisign"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"

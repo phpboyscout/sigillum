@@ -12,8 +12,7 @@ import (
 	"sync"
 
 	"github.com/cucumber/godog"
-
-	"gitlab.com/phpboyscout/go/signing/minisign"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 )
 
 // The binary is built once for the whole suite. Building per scenario

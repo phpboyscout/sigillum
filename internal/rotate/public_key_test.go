@@ -6,12 +6,13 @@ import (
 	"strings"
 	"testing"
 
+	trust "gitlab.com/phpboyscout/go/signing-trust"
+
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gitlab.com/phpboyscout/go/signing/verify"
 )
 
 func newEntity(t *testing.T) *openpgp.Entity {
@@ -101,9 +102,9 @@ func TestCarry_RefusesAnAddHoldingPrivateKeyMaterial(t *testing.T) {
 	t.Parallel()
 
 	v2 := newReleaseKey(t, "v2")
-	prev := &verify.RotationManifest{Add: []verify.RotationAdd{{Fingerprint: v2.fingerprint, Armored: string(v2.private)}}}
+	prev := &trust.RotationManifest{Add: []trust.RotationAdd{{Fingerprint: v2.fingerprint, Armored: string(v2.private)}}}
 
-	_, err := carry(&verify.RotationManifest{}, prev)
+	_, err := carry(&trust.RotationManifest{}, prev)
 	require.ErrorIs(t, err, ErrSecretKey)
 	assert.Contains(t, err.Error(), "carried add "+v2.fingerprint)
 }
@@ -112,9 +113,9 @@ func TestCarry_RepublishesOnlyTheKeyItRead(t *testing.T) {
 	t.Parallel()
 
 	v2 := newReleaseKey(t, "v2")
-	prev := &verify.RotationManifest{Add: []verify.RotationAdd{{Fingerprint: v2.fingerprint, Armored: "issued by another tool\n" + string(v2.armored)}}}
+	prev := &trust.RotationManifest{Add: []trust.RotationAdd{{Fingerprint: v2.fingerprint, Armored: "issued by another tool\n" + string(v2.armored)}}}
 
-	var m verify.RotationManifest
+	var m trust.RotationManifest
 	carried, err := carry(&m, prev)
 	require.NoError(t, err)
 	assert.True(t, carried[v2.fingerprint])

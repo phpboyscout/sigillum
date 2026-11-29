@@ -10,8 +10,8 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 	"gitlab.com/phpboyscout/go/signing/keysite"
-	"gitlab.com/phpboyscout/go/signing/minisign"
 )
 
 const (

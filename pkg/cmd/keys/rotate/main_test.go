@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	trust "gitlab.com/phpboyscout/go/signing-trust"
+
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
@@ -18,8 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/setup"
-	"gitlab.com/phpboyscout/go/signing/minisign"
-	"gitlab.com/phpboyscout/go/signing/verify"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 
 	"gitlab.com/phpboyscout/sigillum/internal/rotate"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
@@ -76,15 +77,15 @@ func writeReleaseKey(t *testing.T, dir, name string) (path, fingerprint string) 
 		strings.ToUpper(hex.EncodeToString(e.PrimaryKey.Fingerprint))
 }
 
-func readManifest(t *testing.T, authority, dir string) *verify.RotationManifest {
+func readManifest(t *testing.T, authority, dir string) *trust.RotationManifest {
 	t.Helper()
 
-	manifest, err := os.ReadFile(filepath.Join(dir, verify.RotationManifestFile))
+	manifest, err := os.ReadFile(filepath.Join(dir, trust.RotationManifestFile))
 	require.NoError(t, err)
-	signature, err := os.ReadFile(filepath.Join(dir, verify.RotationSignatureFile))
+	signature, err := os.ReadFile(filepath.Join(dir, trust.RotationSignatureFile))
 	require.NoError(t, err)
 
-	a, err := verify.NewRotationAuthority(authority)
+	a, err := trust.NewRotationAuthority(authority)
 	require.NoError(t, err)
 
 	m, err := a.VerifyRotationManifest(manifest, signature)
@@ -103,7 +104,7 @@ func TestRunRotate_TheFireDrillWritesAManifestThatVerifies(t *testing.T) {
 	m := readManifest(t, authority, dir)
 	assert.EqualValues(t, 1, m.Epoch)
 
-	for _, name := range []string{verify.RotationManifestFile, verify.RotationSignatureFile} {
+	for _, name := range []string{trust.RotationManifestFile, trust.RotationSignatureFile} {
 		info, err := os.Stat(filepath.Join(dir, name))
 		require.NoError(t, err)
 		assert.Equal(t, os.FileMode(0o644), info.Mode().Perm(), "%s is a release asset", name)
@@ -125,7 +126,7 @@ func TestRunRotate_CarriesThePreviousManifestAndReportsIt(t *testing.T) {
 	require.NoError(t, err)
 
 	out, err := runRotate(t, "--reason", "compromise", "--not-after", notAfter(), "--output-dir", second,
-		"--previous", filepath.Join(first, verify.RotationManifestFile), "--revoke", v2fp)
+		"--previous", filepath.Join(first, trust.RotationManifestFile), "--revoke", v2fp)
 	require.NoError(t, err)
 
 	m := readManifest(t, authority, second)
@@ -158,7 +159,7 @@ func TestRunRotate_Refusals(t *testing.T) {
 		"a previous manifest with no signature beside it": {[]string{"--reason", "scheduled", "--not-after", notAfter(),
 			"--previous", signtest.WriteFile(t, keys, "rotate-keys.json", "{}")}, "needs its signature beside it", nil},
 		"a not-after already past": {[]string{"--reason", "scheduled", "--not-after", "2000-01-01T00:00:00Z"},
-			"", verify.ErrRotationManifestMalformed},
+			"", trust.ErrRotationManifestMalformed},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -189,20 +190,20 @@ func TestRunRotate_RefusesAnAuthorityThatIsNotEd25519(t *testing.T) {
 func TestRunRotate_KeepsAnExistingManifestWithoutForce(t *testing.T) {
 	registerAuthority(t)
 	dir := t.TempDir()
-	existing := signtest.WriteFile(t, dir, verify.RotationManifestFile, "published")
+	existing := signtest.WriteFile(t, dir, trust.RotationManifestFile, "published")
 
 	_, err := runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", dir)
 	require.Error(t, err)
 
 	b, _ := os.ReadFile(existing)
 	assert.Equal(t, "published", string(b))
-	assert.NoFileExists(t, filepath.Join(dir, verify.RotationSignatureFile))
+	assert.NoFileExists(t, filepath.Join(dir, trust.RotationSignatureFile))
 
 	sigOnly := t.TempDir()
-	signtest.WriteFile(t, sigOnly, verify.RotationSignatureFile, "published")
+	signtest.WriteFile(t, sigOnly, trust.RotationSignatureFile, "published")
 	_, err = runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", sigOnly)
 	require.ErrorIs(t, err, signcmd.ErrKeyFileExists)
-	assert.NoFileExists(t, filepath.Join(sigOnly, verify.RotationManifestFile), "nothing written when the second path exists")
+	assert.NoFileExists(t, filepath.Join(sigOnly, trust.RotationManifestFile), "nothing written when the second path exists")
 
 	_, err = runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", dir, "--force")
 	require.NoError(t, err)
@@ -211,18 +212,18 @@ func TestRunRotate_KeepsAnExistingManifestWithoutForce(t *testing.T) {
 func TestRunRotate_RemovesTheManifestWhenTheSignatureCannotBeWritten(t *testing.T) {
 	registerAuthority(t)
 	dir := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(dir, verify.RotationSignatureFile), 0o755))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, trust.RotationSignatureFile), 0o755))
 
 	_, err := runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", dir, "--force")
 	require.Error(t, err)
-	assert.NoFileExists(t, filepath.Join(dir, verify.RotationManifestFile))
+	assert.NoFileExists(t, filepath.Join(dir, trust.RotationManifestFile))
 }
 
 func TestRunRotate_RestoresTheEarlierManifestWhenAForcedSignatureFails(t *testing.T) {
 	registerAuthority(t)
 	dir := t.TempDir()
-	earlier := signtest.WriteFile(t, dir, verify.RotationManifestFile, "published")
-	require.NoError(t, os.Mkdir(filepath.Join(dir, verify.RotationSignatureFile), 0o755))
+	earlier := signtest.WriteFile(t, dir, trust.RotationManifestFile, "published")
+	require.NoError(t, os.Mkdir(filepath.Join(dir, trust.RotationSignatureFile), 0o755))
 
 	_, err := runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", dir, "--force")
 	require.Error(t, err)
@@ -259,7 +260,7 @@ func TestRunRotate_RefusesAPrivateKeyFileForAdd(t *testing.T) {
 	_, err = runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", dir, "--add", priv)
 	require.ErrorIs(t, err, rotate.ErrSecretKey)
 	assert.Contains(t, err.Error(), "v2.priv.asc")
-	assert.NoFileExists(t, filepath.Join(dir, verify.RotationManifestFile))
+	assert.NoFileExists(t, filepath.Join(dir, trust.RotationManifestFile))
 }
 
 func TestNewCmdRotate_IsNotAnMCPTool(t *testing.T) {
@@ -284,15 +285,15 @@ func TestRunRotate_RefusesAPreviousManifestCarryingPrivateKeyMaterial(t *testing
 	_, err = runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", first, "--add", add)
 	require.NoError(t, err)
 
-	previous := filepath.Join(first, verify.RotationManifestFile)
+	previous := filepath.Join(first, trust.RotationManifestFile)
 	leakSecretInto(t, previous, secret)
 
 	_, err = runRotate(t, "--reason", "scheduled", "--not-after", notAfter(), "--output-dir", second,
 		"--previous", previous)
-	require.ErrorIs(t, err, verify.ErrRotationManifestMalformed)
+	require.ErrorIs(t, err, trust.ErrRotationManifestMalformed)
 	assert.Contains(t, err.Error(), "the previous manifest: added key")
 	assert.Contains(t, err.Error(), "the armored text must be one PGP PUBLIC KEY BLOCK")
-	assert.NoFileExists(t, filepath.Join(second, verify.RotationManifestFile))
+	assert.NoFileExists(t, filepath.Join(second, trust.RotationManifestFile))
 }
 
 func armored(t *testing.T, e *openpgp.Entity, private bool) string {

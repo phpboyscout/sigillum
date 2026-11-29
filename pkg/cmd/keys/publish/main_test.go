@@ -17,8 +17,8 @@ import (
 	"gitlab.com/phpboyscout/go-tool-base/pkg/logger"
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 	"gitlab.com/phpboyscout/go/signing/keysite"
-	"gitlab.com/phpboyscout/go/signing/minisign"
 
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/keys/publish"

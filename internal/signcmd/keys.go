@@ -9,7 +9,7 @@ import (
 
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"gitlab.com/phpboyscout/go/errors"
-	"gitlab.com/phpboyscout/go/signing/minisign"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 )
 
 // FormatOpenPGP and FormatMinisign are the values --format takes.

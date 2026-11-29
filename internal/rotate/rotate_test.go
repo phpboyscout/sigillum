@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"gitlab.com/phpboyscout/go/signing/verify"
+	"gitlab.com/phpboyscout/go/signing-openpgp/verify"
+	trust "gitlab.com/phpboyscout/go/signing-trust"
 )
 
 func trustSet(t *testing.T, release []releaseKey, anchorOnly ...releaseKey) *verify.TrustSet {
@@ -38,16 +39,16 @@ func trustSet(t *testing.T, release []releaseKey, anchorOnly ...releaseKey) *ver
 	return ts
 }
 
-func apply(t *testing.T, a authority, manifest, signature []byte, stored verify.RotationRecord, ts *verify.TrustSet) (verify.RotationRecord, error) {
+func apply(t *testing.T, a authority, manifest, signature []byte, stored trust.RotationRecord, ts *verify.TrustSet) (trust.RotationRecord, error) {
 	t.Helper()
 
-	auth, err := verify.NewRotationAuthority(a.public)
+	auth, err := trust.NewRotationAuthority(a.public)
 	require.NoError(t, err)
 
 	m, err := auth.VerifyRotationManifest(manifest, signature)
 	require.NoError(t, err)
 
-	return verify.Apply(m, stored, ts, now)
+	return trust.Apply(m, stored, ts, now)
 }
 
 func TestBuild_TheFireDrillIsEpochOneAndApplies(t *testing.T) {
@@ -58,9 +59,9 @@ func TestBuild_TheFireDrillIsEpochOneAndApplies(t *testing.T) {
 
 	manifest, signature := issue(t, a, scheduled())
 
-	rec, err := apply(t, a, manifest, signature, verify.RotationRecord{}, trustSet(t, []releaseKey{v1}))
+	rec, err := apply(t, a, manifest, signature, trust.RotationRecord{}, trustSet(t, []releaseKey{v1}))
 	require.NoError(t, err)
-	assert.Equal(t, verify.RotationRecord{Epoch: 1}, rec)
+	assert.Equal(t, trust.RotationRecord{Epoch: 1}, rec)
 }
 
 func TestBuild_AnEpochAboveOneNeedsThePreviousManifest(t *testing.T) {
@@ -169,7 +170,7 @@ func TestBuild_ThePreviousManifestMustVerify(t *testing.T) {
 	req.Previous = &Previous{Manifest: prevManifest, Signature: prevSig}
 
 	_, _, err := Build(req, a.public)
-	require.ErrorIs(t, err, verify.ErrRotationSignatureInvalid, "signed by another authority")
+	require.ErrorIs(t, err, trust.ErrRotationSignatureInvalid, "signed by another authority")
 
 	req.PreviousAuthority = old.public
 	_, _, err = Build(req, a.public)
@@ -235,7 +236,7 @@ func TestBuild_Refusals(t *testing.T) {
 			r.Anchors = [][]byte{v1.armored}
 
 			return r
-		}, verify.ErrRotationRefused},
+		}, trust.ErrRotationRefused},
 		"adding an anchor-only key": {func() Request {
 			r := scheduled()
 			r.Add = []KeyFile{{Armored: v2.armored}}
@@ -243,7 +244,7 @@ func TestBuild_Refusals(t *testing.T) {
 			r.AnchorOnly = [][]byte{v2.armored}
 
 			return r
-		}, verify.ErrRotationRefused},
+		}, trust.ErrRotationRefused},
 		"an add that is not one OpenPGP key": {func() Request {
 			r := scheduled()
 			r.Add = []KeyFile{{Armored: []byte("not a key")}}
@@ -278,12 +279,12 @@ func TestBuild_AnchorsProveARevokeLeavesASigner(t *testing.T) {
 
 	manifest, signature := issue(t, a, req)
 
-	rec, err := apply(t, a, manifest, signature, verify.RotationRecord{}, trustSet(t, []releaseKey{v1, v2}))
+	rec, err := apply(t, a, manifest, signature, trust.RotationRecord{}, trustSet(t, []releaseKey{v1, v2}))
 	require.NoError(t, err)
 	assert.Equal(t, []string{v1.fingerprint}, rec.Revoked)
 }
 
-func addedFingerprints(m verify.RotationManifest) []string {
+func addedFingerprints(m trust.RotationManifest) []string {
 	out := make([]string, 0, len(m.Add))
 	for _, a := range m.Add {
 		out = append(out, a.Fingerprint)

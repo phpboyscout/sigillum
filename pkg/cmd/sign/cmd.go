@@ -5,7 +5,7 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go-tool-base/pkg/setup"
-	"gitlab.com/phpboyscout/go/signing/minisign"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/sign/image"

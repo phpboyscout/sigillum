@@ -13,7 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 
-	"gitlab.com/phpboyscout/go/signing/openpgpkey"
+	"gitlab.com/phpboyscout/go/signing-openpgp/openpgpkey"
 )
 
 const fixturePerm = 0o600

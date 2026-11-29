@@ -12,7 +12,8 @@ import (
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
 
 	"gitlab.com/phpboyscout/go/errors"
-	"gitlab.com/phpboyscout/go/signing/verify"
+	"gitlab.com/phpboyscout/go/signing-openpgp/verify"
+	trust "gitlab.com/phpboyscout/go/signing-trust"
 )
 
 // maxEpochStep matches the step an updater accepts above its stored epoch.
@@ -34,7 +35,7 @@ var (
 
 // Request is everything one run of keys rotate is given.
 type Request struct {
-	Reason   verify.RotationReason
+	Reason   trust.RotationReason
 	Now      time.Time
 	NotAfter time.Time
 
@@ -82,9 +83,9 @@ type Carried map[string]bool
 // Build returns the manifest to sign with the authority whose minisign public
 // key is authority, and which of its entries were carried, or the refusal that
 // stops it.
-func Build(req Request, authority string) (verify.RotationManifest, Carried, error) {
-	m := verify.RotationManifest{
-		Schema:   verify.RotationSchema,
+func Build(req Request, authority string) (trust.RotationManifest, Carried, error) {
+	m := trust.RotationManifest{
+		Schema:   trust.RotationSchema,
 		IssuedAt: req.Now,
 		NotAfter: req.NotAfter,
 		Reason:   req.Reason,
@@ -108,7 +109,7 @@ func Build(req Request, authority string) (verify.RotationManifest, Carried, err
 		return m, nil, err
 	}
 
-	if len(m.Revoke) > 0 && m.Reason != verify.RotationReasonCompromise {
+	if len(m.Revoke) > 0 && m.Reason != trust.RotationReasonCompromise {
 		return m, nil, scheduledRevoke(req)
 	}
 
@@ -119,7 +120,7 @@ func Build(req Request, authority string) (verify.RotationManifest, Carried, err
 	return m, carried, nil
 }
 
-func readPrevious(req Request, authority string) (*verify.RotationManifest, error) {
+func readPrevious(req Request, authority string) (*trust.RotationManifest, error) {
 	if req.Previous == nil {
 		return nil, nil //nolint:nilnil // no previous manifest is the first rotation
 	}
@@ -128,7 +129,7 @@ func readPrevious(req Request, authority string) (*verify.RotationManifest, erro
 		authority = req.PreviousAuthority
 	}
 
-	a, err := verify.NewRotationAuthority(authority)
+	a, err := trust.NewRotationAuthority(authority)
 	if err != nil {
 		return nil, errors.Wrap(err, "loading the authority for the previous manifest")
 	}
@@ -141,7 +142,7 @@ func readPrevious(req Request, authority string) (*verify.RotationManifest, erro
 	return prev, nil
 }
 
-func epoch(req Request, prev *verify.RotationManifest) (uint64, error) {
+func epoch(req Request, prev *trust.RotationManifest) (uint64, error) {
 	if prev == nil {
 		if req.Epoch > 1 {
 			return 0, errors.Wrapf(ErrNeedsPrevious, "epoch %d: pass --previous with the latest published manifest", req.Epoch)
@@ -168,7 +169,7 @@ func epoch(req Request, prev *verify.RotationManifest) (uint64, error) {
 	}
 }
 
-func applyRun(m *verify.RotationManifest, req Request, carried Carried) error {
+func applyRun(m *trust.RotationManifest, req Request, carried Carried) error {
 	added := map[string]struct{}{}
 
 	for _, f := range req.Add {
@@ -180,8 +181,8 @@ func applyRun(m *verify.RotationManifest, req Request, carried Carried) error {
 		added[fp] = struct{}{}
 		delete(carried, fp)
 
-		if !slices.ContainsFunc(m.Add, func(a verify.RotationAdd) bool { return a.Fingerprint == fp }) {
-			m.Add = append(m.Add, verify.RotationAdd{Fingerprint: fp, Armored: public})
+		if !slices.ContainsFunc(m.Add, func(a trust.RotationAdd) bool { return a.Fingerprint == fp }) {
+			m.Add = append(m.Add, trust.RotationAdd{Fingerprint: fp, Armored: public})
 		}
 	}
 
@@ -195,9 +196,9 @@ func applyRun(m *verify.RotationManifest, req Request, carried Carried) error {
 			return errors.Wrapf(ErrAddedAndRevoked, "%s", fp)
 		}
 
-		m.Add = slices.DeleteFunc(m.Add, func(a verify.RotationAdd) bool { return a.Fingerprint == fp })
+		m.Add = slices.DeleteFunc(m.Add, func(a trust.RotationAdd) bool { return a.Fingerprint == fp })
 
-		if slices.ContainsFunc(m.Revoke, func(v verify.RotationRevoke) bool { return v.Fingerprint == fp }) {
+		if slices.ContainsFunc(m.Revoke, func(v trust.RotationRevoke) bool { return v.Fingerprint == fp }) {
 			continue
 		}
 
@@ -208,7 +209,7 @@ func applyRun(m *verify.RotationManifest, req Request, carried Carried) error {
 			since = req.Now
 		}
 
-		m.Revoke = append(m.Revoke, verify.RotationRevoke{Fingerprint: fp, Since: since})
+		m.Revoke = append(m.Revoke, trust.RotationRevoke{Fingerprint: fp, Since: since})
 	}
 
 	return nil
@@ -223,7 +224,7 @@ func scheduledRevoke(req Request) error {
 	return errors.Wrap(ErrScheduledRevoke, "pass --reason compromise")
 }
 
-func checkAgainstAnchors(m verify.RotationManifest, req Request) error {
+func checkAgainstAnchors(m trust.RotationManifest, req Request) error {
 	if len(req.Anchors) == 0 && len(req.AnchorOnly) == 0 {
 		if len(m.Add) == 0 && len(m.Revoke) > 0 {
 			return errors.Wrap(ErrNeedsAnchors, "pass --anchor with the release keys the binaries embed")
@@ -254,12 +255,12 @@ func checkAgainstAnchors(m verify.RotationManifest, req Request) error {
 		return errors.Wrap(err, "loading the anchors")
 	}
 
-	return verify.CheckRotation(m, agreed) //nolint:wrapcheck // the updater's own refusal, unchanged
+	return trust.CheckRotation(m, agreed) //nolint:wrapcheck // the updater's own refusal, unchanged
 }
 
 // carry copies the previous manifest's adds and revokes into m. A carried add
 // passes the same public-only check as --add, since another issuer wrote it.
-func carry(m *verify.RotationManifest, prev *verify.RotationManifest) (Carried, error) {
+func carry(m *trust.RotationManifest, prev *trust.RotationManifest) (Carried, error) {
 	carried := Carried{}
 	if prev == nil {
 		return carried, nil

@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
+	trust "gitlab.com/phpboyscout/go/signing-trust"
+
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	"github.com/stretchr/testify/require"
-
-	"gitlab.com/phpboyscout/go/signing/minisign"
-	"gitlab.com/phpboyscout/go/signing/verify"
+	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 )
 
 var now = time.Date(2026, time.November, 18, 12, 0, 0, 0, time.UTC)
@@ -74,19 +74,19 @@ func issue(t *testing.T, a authority, req Request) (manifest, signature []byte) 
 	m, _, err := Build(req, a.public)
 	require.NoError(t, err)
 
-	manifest, signature, err = verify.SignRotationManifest(a.signer, m)
+	manifest, signature, err = trust.SignRotationManifest(a.signer, m)
 	require.NoError(t, err)
 
 	return manifest, signature
 }
 
 func scheduled() Request {
-	return Request{Reason: verify.RotationReasonScheduled, Now: now, NotAfter: now.Add(90 * 24 * time.Hour)}
+	return Request{Reason: trust.RotationReasonScheduled, Now: now, NotAfter: now.Add(90 * 24 * time.Hour)}
 }
 
 func compromise() Request {
 	r := scheduled()
-	r.Reason = verify.RotationReasonCompromise
+	r.Reason = trust.RotationReasonCompromise
 
 	return r
 }

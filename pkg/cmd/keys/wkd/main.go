@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
-	"gitlab.com/phpboyscout/go/signing/openpgpkey"
+	"gitlab.com/phpboyscout/go/signing-openpgp/openpgpkey"
 )
 
 const submissionAddressAuto = "auto"
