@@ -41,8 +41,10 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 			Type:  "gitlab",
 		},
 		Signing: props.SigningConfig{
-			AnchorOnlyKeys: trustkeys.AuthorityKeys(),
-			EmbeddedKeys:   trustkeys.Keys(),
+			AnchorOnlyKeys:   trustkeys.AuthorityKeys(),
+			EmbeddedKeys:     trustkeys.Keys(),
+			KeySource:        "embedded",
+			RequireSignature: props.BoolPtr(true),
 		},
 		Summary: "sigillum utility",
 	}
