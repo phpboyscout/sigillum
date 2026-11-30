@@ -15,13 +15,13 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
-	gitlab.com/phpboyscout/go-tool-base v0.55.1
+	gitlab.com/phpboyscout/go-tool-base v0.56.0
 	gitlab.com/phpboyscout/go/encryption v0.2.3
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.5
 	gitlab.com/phpboyscout/go/errorhandling v0.5.2
 	gitlab.com/phpboyscout/go/errors v0.4.1
 	gitlab.com/phpboyscout/go/forge-gitlab v0.33.2
-	gitlab.com/phpboyscout/go/signing v0.15.2
+	gitlab.com/phpboyscout/go/signing v0.16.0
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.0
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.0
 )
@@ -148,7 +148,7 @@ require (
 	gitlab.com/phpboyscout/go/awsclient v0.1.5 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
 	gitlab.com/phpboyscout/go/changelog v0.6.2 // indirect
-	gitlab.com/phpboyscout/go/chat v0.39.0 // indirect
+	gitlab.com/phpboyscout/go/chat v0.41.0 // indirect
 	gitlab.com/phpboyscout/go/clientlifecycle v0.2.0 // indirect
 	gitlab.com/phpboyscout/go/config v0.21.4 // indirect
 	gitlab.com/phpboyscout/go/config-afero v0.1.15 // indirect
@@ -162,6 +162,9 @@ require (
 	gitlab.com/phpboyscout/go/output v0.2.6 // indirect
 	gitlab.com/phpboyscout/go/redact v0.3.6 // indirect
 	gitlab.com/phpboyscout/go/regexutil v0.2.3 // indirect
+	gitlab.com/phpboyscout/go/signing-minisign v0.1.0 // indirect
+	gitlab.com/phpboyscout/go/signing-openpgp v0.1.1 // indirect
+	gitlab.com/phpboyscout/go/signing-trust v0.1.0 // indirect
 	gitlab.com/phpboyscout/go/tls v0.2.3 // indirect
 	gitlab.com/phpboyscout/go/transit v0.3.2 // indirect
 	gitlab.com/phpboyscout/go/transport v0.6.6 // indirect
@@ -194,7 +197,7 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261104224025-d1e00e9f33ab // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f // indirect
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
