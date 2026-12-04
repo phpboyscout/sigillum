@@ -217,6 +217,35 @@ func TestBuild_AScheduledManifestCarriesTheEarlierRevokes(t *testing.T) {
 	}
 }
 
+// Revocation is permanent (go-tool-base spec 0101 D20), so re-adding a revoked
+// key is refused whatever the reason (sigillum#32).
+func TestBuild_ARevokedKeyCannotBeAddedAgain(t *testing.T) {
+	t.Parallel()
+
+	a := newAuthority(t)
+	v1, v2 := newReleaseKey(t, "v1"), newReleaseKey(t, "v2")
+
+	revoking := compromise()
+	revoking.Revoke = []Revocation{{Fingerprint: v1.fingerprint}}
+	revoking.Add = []KeyFile{{Armored: v2.armored}}
+	prevManifest, prevSig := issue(t, a, revoking)
+
+	for name, req := range map[string]Request{"scheduled": scheduled(), "compromise": compromise()} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			req.Previous = &Previous{Manifest: prevManifest, Signature: prevSig}
+			req.Add = []KeyFile{{Name: "v1.asc", Armored: v1.armored}}
+
+			_, _, err := Build(req, a.public)
+			require.ErrorIs(t, err, ErrAddsRevokedKey)
+			require.NotErrorIs(t, err, ErrScheduledRevoke)
+			assert.Contains(t, err.Error(), v1.fingerprint)
+			assert.Contains(t, err.Error(), "v1.asc")
+		})
+	}
+}
+
 func TestBuild_AScheduledManifestCannotAddARevoke(t *testing.T) {
 	t.Parallel()
 

@@ -27,6 +27,7 @@ var (
 	ErrEpochTooFar           = errors.NewSentinel("sigillum.rotate_epoch_too_far", "epoch is further above the previous manifest's than an updater accepts")
 	ErrScheduledRevoke       = errors.NewSentinel("sigillum.rotate_scheduled_revoke", "a manifest that revokes a key afresh must have reason compromise")
 	ErrAddedAndRevoked       = errors.NewSentinel("sigillum.rotate_added_and_revoked", "a key is both added and revoked")
+	ErrAddsRevokedKey        = errors.NewSentinel("sigillum.rotate_adds_revoked_key", "a revoked key cannot be added again: revocation is permanent")
 	ErrNeedsAnchors          = errors.NewSentinel("sigillum.rotate_needs_anchors", "a manifest that revokes and adds nothing needs the anchors to prove a release key remains")
 	ErrBadKey                = errors.NewSentinel("sigillum.rotate_bad_key", "not exactly one armored OpenPGP public key")
 	ErrSecretKey             = errors.NewSentinel("sigillum.rotate_secret_key", "holds private key material, which a published manifest must never carry")
@@ -176,6 +177,10 @@ func applyRun(m *trust.RotationManifest, req Request, carried Carried) error {
 		fp, public, err := publicKey(f.Armored)
 		if err != nil {
 			return errors.Wrapf(err, "--add %s", f.Name)
+		}
+
+		if slices.ContainsFunc(m.Revoke, func(r trust.RotationRevoke) bool { return r.Fingerprint == fp }) {
+			return errors.Wrapf(ErrAddsRevokedKey, "--add %s is %s, which the previous manifest revoked; add a new key instead", f.Name, fp)
 		}
 
 		added[fp] = struct{}{}

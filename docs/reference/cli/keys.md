@@ -470,6 +470,7 @@ Every refusal exits non-zero and writes nothing.
 | `--previous` does not verify | `the previous manifest: ...` with the verification error |
 | `--revoke` of a key the previous manifest doesn't revoke, with `--reason scheduled` | `pass --reason compromise: a manifest that revokes a key afresh must have reason compromise` |
 | One key in both `--add` and `--revoke` | `<fingerprint>: a key is both added and revoked` |
+| `--add` of a key the previous manifest revoked, whatever `--reason` | `--add v1.asc is <fingerprint>, which the previous manifest revoked; add a new key instead: a revoked key cannot be added again: revocation is permanent` |
 | Revokes and no adds, with no `--anchor` | `pass --anchor with the release keys the binaries embed: a manifest that revokes and adds nothing needs the anchors to prove a release key remains` |
 | An updater would refuse it against the anchors | the updater's own refusal: the reason, then `rotation manifest refused` |
 | A malformed fingerprint | `"ABCD": not a 40-character hex fingerprint` |
