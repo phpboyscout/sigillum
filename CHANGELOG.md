@@ -1,5 +1,27 @@
 # Changelog
 
+## [v0.8.0](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.8.0)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.7.1...v0.8.0)
+
+### Notes
+
+- `keys rotate --reason scheduled` now works after a compromise. The carried revokes stay in the manifest, and only a revoke the previous manifest doesn't already carry needs `--reason compromise`. An updater built on go/signing v0.15.x or earlier refuses a scheduled manifest that carries a revoke, so keep `--reason compromise` while such binaries are still installed.
+
+### Features
+
+- **keys**: let a scheduled manifest carry an earlier revoke ([9076fe8](https://gitlab.com/phpboyscout/sigillum/-/commit/9076fe804194c04e10024d8724848a9473861b12))
+
+### Bug Fixes
+
+- **deps**: update go modules ([c3e6a4a](https://gitlab.com/phpboyscout/sigillum/-/commit/c3e6a4a890fa3260335c1841664556238a610ed4))
+- **keys**: refuse adding a key the previous manifest revoked ([8db5866](https://gitlab.com/phpboyscout/sigillum/-/commit/8db5866f020f62488b3faa7c839bfe88290d91c0))
+- **deps**: update module github.com/spf13/afero to v1.16.0 ([581d883](https://gitlab.com/phpboyscout/sigillum/-/commit/581d8837e0d25902910df2c95cf8b49d68ad797c))
+- **deps**: set the self-update signing posture on the tool, as gtb v0.56 asks ([fa7eb9e](https://gitlab.com/phpboyscout/sigillum/-/commit/fa7eb9e07824af1cdedb7a795a9391d73b2dd348))
+- **deps**: import the split signing modules go/signing v0.16 points to ([3b0811b](https://gitlab.com/phpboyscout/sigillum/-/commit/3b0811bc2ce8e0c36d7f40a68f955b07b3584087))
+- **deps**: update go modules ([df7e4e5](https://gitlab.com/phpboyscout/sigillum/-/commit/df7e4e595614107a767cf547e07f60dc3d35529e))
+- **deps**: update module gitlab.com/phpboyscout/go-tool-base to v0.55.1 ([f64cb63](https://gitlab.com/phpboyscout/sigillum/-/commit/f64cb630c9e64306583deffd23f41d31a7ce83eb))
+
 ## [v0.7.1](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.7.1)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.7.0...v0.7.1)
