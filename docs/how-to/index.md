@@ -41,6 +41,11 @@ if you do not.
   binaries to trust a new release key or stop trusting a compromised one, from
   the empty fire drill onwards.
 
+## Checking a release
+
+- **[Rebuild a sigillum release](rebuild-a-release.md)**: build a tagged release
+  from source and check the published binaries are byte-identical to yours.
+
 ## Container images
 
 - **[Sign a container image](sign-a-container-image.md)**: sign an image by

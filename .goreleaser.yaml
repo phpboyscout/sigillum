@@ -5,6 +5,10 @@ before:
   hooks:
     - go mod tidy
     - go generate ./...
+    # go generate builds the docs site into the embedded assets whenever zensical
+    # is on PATH. The release job has none and is handed no site, so a release
+    # embeds none, and a rebuild must not depend on the builder's PATH (#33).
+    - rm -rf pkg/cmd/root/assets/site
 
 builds:
   - id: sigillum
@@ -29,11 +33,14 @@ builds:
     goarch:
       - amd64
       - arm64
+    flags:
+      - -trimpath
+    mod_timestamp: "{{ .CommitTimestamp }}"
     ldflags:
       - -s -w
       - -X gitlab.com/phpboyscout/sigillum/internal/version.version={{.Version}}
       - -X gitlab.com/phpboyscout/sigillum/internal/version.commit={{.Commit}}
-      - -X gitlab.com/phpboyscout/sigillum/internal/version.date={{.Date}}
+      - -X gitlab.com/phpboyscout/sigillum/internal/version.date={{.CommitDate}}
 
 # macOS notarization — gated on the Apple credentials (root-group CI vars,
 # inherited and exposed on the protected v* tag). Skips cleanly when absent.
