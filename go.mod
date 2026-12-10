@@ -17,12 +17,12 @@ require (
 	github.com/stretchr/testify v1.12.1
 	gitlab.com/phpboyscout/go-tool-base v0.58.0
 	gitlab.com/phpboyscout/go/encryption v0.2.3
-	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.6
+	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.7
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
 	gitlab.com/phpboyscout/go/forge-gitlab v0.33.3
-	gitlab.com/phpboyscout/go/signing v0.16.1
-	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.1
+	gitlab.com/phpboyscout/go/signing v0.16.2
+	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.2
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.1
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
@@ -151,11 +151,11 @@ require (
 	github.com/zalando/go-keyring v0.2.8 // indirect
 	gitlab.com/gitlab-org/api/client-go/v3 v3.61.1 // indirect
 	gitlab.com/phpboyscout/go/authn v0.3.1 // indirect
-	gitlab.com/phpboyscout/go/awsclient v0.1.5 // indirect
+	gitlab.com/phpboyscout/go/awsclient v0.1.6 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
 	gitlab.com/phpboyscout/go/changelog v0.6.2 // indirect
 	gitlab.com/phpboyscout/go/chat v0.42.0 // indirect
-	gitlab.com/phpboyscout/go/clientlifecycle v0.2.0 // indirect
+	gitlab.com/phpboyscout/go/clientlifecycle v0.3.0 // indirect
 	gitlab.com/phpboyscout/go/config v0.21.4 // indirect
 	gitlab.com/phpboyscout/go/config-afero v0.1.15 // indirect
 	gitlab.com/phpboyscout/go/controls v0.9.1 // indirect
