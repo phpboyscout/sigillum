@@ -1,6 +1,6 @@
 module gitlab.com/phpboyscout/sigillum
 
-go 1.27.4
+go 1.27.5
 
 tool (
 	gitlab.com/phpboyscout/go-tool-base/cmd/changelog
@@ -20,13 +20,13 @@ require (
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.7
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
-	gitlab.com/phpboyscout/go/forge-gitlab v0.33.3
+	gitlab.com/phpboyscout/go/forge-gitlab v0.33.4
 	gitlab.com/phpboyscout/go/signing v0.16.2
-	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.2
+	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.3
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.1
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
-	gitlab.com/phpboyscout/go/signing-trust v0.2.0
+	gitlab.com/phpboyscout/go/signing-trust v0.2.1
 )
 
 require (
@@ -161,8 +161,8 @@ require (
 	gitlab.com/phpboyscout/go/controls v0.9.1 // indirect
 	gitlab.com/phpboyscout/go/credentials v0.3.5 // indirect
 	gitlab.com/phpboyscout/go/features v0.1.1 // indirect
-	gitlab.com/phpboyscout/go/forge v0.40.0 // indirect
-	gitlab.com/phpboyscout/go/httpclient v0.2.6 // indirect
+	gitlab.com/phpboyscout/go/forge v0.40.1 // indirect
+	gitlab.com/phpboyscout/go/httpclient v0.2.7 // indirect
 	gitlab.com/phpboyscout/go/mcp v0.2.7 // indirect
 	gitlab.com/phpboyscout/go/observability v0.6.1 // indirect
 	gitlab.com/phpboyscout/go/output v0.2.6 // indirect
