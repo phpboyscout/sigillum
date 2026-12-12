@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.8.1](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.8.1)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.8.0...v0.8.1)
+
+### Bug Fixes
+
+- **deps**: update module gitlab.com/phpboyscout/go/forge-gitlab to v0.33.5 ([7ff508b](https://gitlab.com/phpboyscout/sigillum/-/commit/7ff508b8bc22f41e644f1eff63d7ce926ca67a42))
+- **deps**: take golang.org/x/net v0.64.0 for GO-2026-7051 and GO-2026-7052 ([c0bdca2](https://gitlab.com/phpboyscout/sigillum/-/commit/c0bdca2a168a8db9151e6f53c7a86456f10fffa2))
+- **deps**: update go modules ([c130755](https://gitlab.com/phpboyscout/sigillum/-/commit/c1307556efd751fd99688af080c386a38eacdc0d))
+- **deps**: update go modules ([20576b2](https://gitlab.com/phpboyscout/sigillum/-/commit/20576b2b1a36be857c44471591e36b6383e4ee30))
+- **deps**: update go modules ([c71cf2c](https://gitlab.com/phpboyscout/sigillum/-/commit/c71cf2c72a79a15ab24ad8a22a8ef30d567107fc))
+
 ## [v0.8.0](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.8.0)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.7.1...v0.8.0)
