@@ -20,7 +20,7 @@ require (
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.7
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
-	gitlab.com/phpboyscout/go/forge-gitlab v0.33.4
+	gitlab.com/phpboyscout/go/forge-gitlab v0.33.5
 	gitlab.com/phpboyscout/go/signing v0.16.2
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.3
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.1
@@ -149,7 +149,7 @@ require (
 	github.com/yuin/goldmark v1.8.6 // indirect
 	github.com/yuin/goldmark-emoji v1.0.6 // indirect
 	github.com/zalando/go-keyring v0.2.8 // indirect
-	gitlab.com/gitlab-org/api/client-go/v3 v3.61.1 // indirect
+	gitlab.com/gitlab-org/api/client-go/v3 v3.62.0 // indirect
 	gitlab.com/phpboyscout/go/authn v0.3.1 // indirect
 	gitlab.com/phpboyscout/go/awsclient v0.1.6 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
@@ -161,31 +161,31 @@ require (
 	gitlab.com/phpboyscout/go/controls v0.9.1 // indirect
 	gitlab.com/phpboyscout/go/credentials v0.3.5 // indirect
 	gitlab.com/phpboyscout/go/features v0.1.1 // indirect
-	gitlab.com/phpboyscout/go/forge v0.40.1 // indirect
-	gitlab.com/phpboyscout/go/httpclient v0.2.7 // indirect
+	gitlab.com/phpboyscout/go/forge v0.40.2 // indirect
+	gitlab.com/phpboyscout/go/httpclient v0.2.8 // indirect
 	gitlab.com/phpboyscout/go/mcp v0.2.7 // indirect
 	gitlab.com/phpboyscout/go/observability v0.6.1 // indirect
 	gitlab.com/phpboyscout/go/output v0.2.6 // indirect
 	gitlab.com/phpboyscout/go/redact v0.3.7 // indirect
 	gitlab.com/phpboyscout/go/regexutil v0.2.3 // indirect
-	gitlab.com/phpboyscout/go/tls v0.2.3 // indirect
-	gitlab.com/phpboyscout/go/transit v0.3.2 // indirect
+	gitlab.com/phpboyscout/go/tls v0.2.4 // indirect
+	gitlab.com/phpboyscout/go/transit v0.3.3 // indirect
 	gitlab.com/phpboyscout/go/transport v0.6.6 // indirect
 	gitlab.com/phpboyscout/go/yamldoc v0.9.1 // indirect
-	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
+	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.0 // indirect
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
+	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.23.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.47.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.47.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0 // indirect
-	go.opentelemetry.io/otel/log v1.47.0 // indirect
-	go.opentelemetry.io/otel/metric v1.47.0 // indirect
-	go.opentelemetry.io/otel/sdk v1.47.0 // indirect
+	go.opentelemetry.io/otel/log v1.48.0 // indirect
+	go.opentelemetry.io/otel/metric v1.48.0 // indirect
+	go.opentelemetry.io/otel/sdk v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/log v1.47.0 // indirect
-	go.opentelemetry.io/otel/sdk/metric v1.47.0 // indirect
-	go.opentelemetry.io/otel/trace v1.47.0 // indirect
+	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
+	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
