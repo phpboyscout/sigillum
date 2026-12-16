@@ -17,11 +17,11 @@ require (
 	github.com/stretchr/testify v1.12.1
 	gitlab.com/phpboyscout/go-tool-base v0.58.0
 	gitlab.com/phpboyscout/go/encryption v0.2.3
-	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.8
+	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.9
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
 	gitlab.com/phpboyscout/go/forge-gitlab v0.33.7
-	gitlab.com/phpboyscout/go/signing v0.16.3
+	gitlab.com/phpboyscout/go/signing v0.16.4
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.5
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.2
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
@@ -41,8 +41,8 @@ require (
 	github.com/alecthomas/chroma/v2 v2.27.0 // indirect
 	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/aws/aws-sdk-go-v2 v1.49.1 // indirect
-	github.com/aws/aws-sdk-go-v2/config v1.33.29 // indirect
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.10 // indirect
+	github.com/aws/aws-sdk-go-v2/config v1.33.30 // indirect
+	github.com/aws/aws-sdk-go-v2/credentials v1.21.11 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.13 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.16 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.16 // indirect
@@ -53,7 +53,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/signin v1.15.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.40.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.45.0 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sts v1.56.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sts v1.56.1 // indirect
 	github.com/aws/smithy-go v1.29.0 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
@@ -151,7 +151,7 @@ require (
 	github.com/zalando/go-keyring v0.2.8 // indirect
 	gitlab.com/gitlab-org/api/client-go/v3 v3.63.0 // indirect
 	gitlab.com/phpboyscout/go/authn v0.3.1 // indirect
-	gitlab.com/phpboyscout/go/awsclient v0.1.7 // indirect
+	gitlab.com/phpboyscout/go/awsclient v0.1.8 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
 	gitlab.com/phpboyscout/go/changelog v0.6.2 // indirect
 	gitlab.com/phpboyscout/go/chat v0.42.0 // indirect
