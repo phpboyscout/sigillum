@@ -20,13 +20,13 @@ require (
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.9
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
-	gitlab.com/phpboyscout/go/forge-gitlab v0.33.7
+	gitlab.com/phpboyscout/go/forge-gitlab v0.33.8
 	gitlab.com/phpboyscout/go/signing v0.16.4
-	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.5
+	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.6
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.2
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
-	gitlab.com/phpboyscout/go/signing-trust v0.2.1
+	gitlab.com/phpboyscout/go/signing-trust v0.2.2
 )
 
 require (
@@ -149,7 +149,7 @@ require (
 	github.com/yuin/goldmark v1.8.6 // indirect
 	github.com/yuin/goldmark-emoji v1.0.6 // indirect
 	github.com/zalando/go-keyring v0.2.8 // indirect
-	gitlab.com/gitlab-org/api/client-go/v3 v3.63.0 // indirect
+	gitlab.com/gitlab-org/api/client-go/v3 v3.64.1 // indirect
 	gitlab.com/phpboyscout/go/authn v0.3.1 // indirect
 	gitlab.com/phpboyscout/go/awsclient v0.1.8 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
@@ -161,7 +161,7 @@ require (
 	gitlab.com/phpboyscout/go/controls v0.9.1 // indirect
 	gitlab.com/phpboyscout/go/credentials v0.3.5 // indirect
 	gitlab.com/phpboyscout/go/features v0.1.1 // indirect
-	gitlab.com/phpboyscout/go/forge v0.40.3 // indirect
+	gitlab.com/phpboyscout/go/forge v0.40.4 // indirect
 	gitlab.com/phpboyscout/go/httpclient v0.2.9 // indirect
 	gitlab.com/phpboyscout/go/mcp v0.2.7 // indirect
 	gitlab.com/phpboyscout/go/observability v0.6.1 // indirect
