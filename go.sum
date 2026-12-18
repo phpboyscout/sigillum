@@ -463,8 +463,8 @@ gitlab.com/phpboyscout/go/redact v0.3.7 h1:I6lGcnpcR0MOco5ZswQbaRgjABAniwDiHmuZ4
 gitlab.com/phpboyscout/go/redact v0.3.7/go.mod h1:px2jXAGw54+5zLyxhDR73Yxmhp6PcuG0Znc5dlS/ZNg=
 gitlab.com/phpboyscout/go/regexutil v0.2.3 h1:fv/h9aylY+0CA/iRHpR8mTMgGXEd4lWidINBcsBiooo=
 gitlab.com/phpboyscout/go/regexutil v0.2.3/go.mod h1:rlldCLPk3gU0Fpg8NzPx++2YK29i2GhBTNtzd+zuyQw=
-gitlab.com/phpboyscout/go/signing v0.16.4 h1:ySlHcuCwIer8eoxxXdUKOreEEE2/enX4UpHQYBZ01lU=
-gitlab.com/phpboyscout/go/signing v0.16.4/go.mod h1:HX6moJxBrKu1i9u6dP7kT3bGmKfI3TNL3yrSkcSK1HM=
+gitlab.com/phpboyscout/go/signing v0.16.5 h1:InEqG5/nGKfLEPmuddKZ8oFHJFnkMm5AojKb8TBLLU8=
+gitlab.com/phpboyscout/go/signing v0.16.5/go.mod h1:YORRxWARtXsnt7QszfdV9A2g/HxkO+3OrjO1hAW/VT0=
 gitlab.com/phpboyscout/go/signing-aws-kms v0.10.6 h1:dl9kytL2MOamfVirEfXuPZdthXXvvlIpeCUK5br61qY=
 gitlab.com/phpboyscout/go/signing-aws-kms v0.10.6/go.mod h1:xIj2kaI8QCsm1Th5KB8J8AflXLbY76Zni//AyeVxQpI=
 gitlab.com/phpboyscout/go/signing-minisign v0.1.2 h1:XQ98AG6VnEolUR/mwwkWXgWDPnPB+zDiIumHAGwUZcQ=

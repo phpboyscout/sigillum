@@ -21,7 +21,7 @@ require (
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
 	gitlab.com/phpboyscout/go/forge-gitlab v0.33.8
-	gitlab.com/phpboyscout/go/signing v0.16.4
+	gitlab.com/phpboyscout/go/signing v0.16.5
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.6
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.2
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
