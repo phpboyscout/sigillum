@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.8.2](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.8.2)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.8.1...v0.8.2)
+
+### Bug Fixes
+
+- **deps**: update go modules ([9bfca60](https://gitlab.com/phpboyscout/sigillum/-/commit/9bfca606e67657b8ac7342844ad7b96dee0c7557))
+- **deps**: update module gitlab.com/phpboyscout/go/signing to v0.16.5 ([2e3e7b0](https://gitlab.com/phpboyscout/sigillum/-/commit/2e3e7b0444e8f0e570c17e0004fed7bd7f6d9492))
+- **deps**: update go modules ([2990f40](https://gitlab.com/phpboyscout/sigillum/-/commit/2990f4086cff86b1d01f1ddebe25786f86f62057))
+
 ## [v0.8.1](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.8.1)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.8.0...v0.8.1)
