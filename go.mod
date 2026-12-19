@@ -20,9 +20,9 @@ require (
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.9
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
-	gitlab.com/phpboyscout/go/forge-gitlab v0.33.8
+	gitlab.com/phpboyscout/go/forge-gitlab v0.33.9
 	gitlab.com/phpboyscout/go/signing v0.16.5
-	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.6
+	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.7
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.2
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
@@ -40,21 +40,21 @@ require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/alecthomas/chroma/v2 v2.27.0 // indirect
 	github.com/atotto/clipboard v0.1.4 // indirect
-	github.com/aws/aws-sdk-go-v2 v1.49.1 // indirect
+	github.com/aws/aws-sdk-go-v2 v1.50.0 // indirect
 	github.com/aws/aws-sdk-go-v2/config v1.33.30 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.11 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.13 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.16 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.16 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.17 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.17 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.16 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.28 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.16 // indirect
-	github.com/aws/aws-sdk-go-v2/service/kms v1.64.1 // indirect
+	github.com/aws/aws-sdk-go-v2/service/kms v1.65.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/signin v1.15.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.40.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.45.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.56.1 // indirect
-	github.com/aws/smithy-go v1.29.0 // indirect
+	github.com/aws/smithy-go v1.30.1 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
@@ -149,7 +149,7 @@ require (
 	github.com/yuin/goldmark v1.8.6 // indirect
 	github.com/yuin/goldmark-emoji v1.0.6 // indirect
 	github.com/zalando/go-keyring v0.2.8 // indirect
-	gitlab.com/gitlab-org/api/client-go/v3 v3.64.1 // indirect
+	gitlab.com/gitlab-org/api/client-go/v3 v3.67.0 // indirect
 	gitlab.com/phpboyscout/go/authn v0.3.1 // indirect
 	gitlab.com/phpboyscout/go/awsclient v0.1.8 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
@@ -161,15 +161,15 @@ require (
 	gitlab.com/phpboyscout/go/controls v0.9.1 // indirect
 	gitlab.com/phpboyscout/go/credentials v0.3.5 // indirect
 	gitlab.com/phpboyscout/go/features v0.1.1 // indirect
-	gitlab.com/phpboyscout/go/forge v0.40.4 // indirect
-	gitlab.com/phpboyscout/go/httpclient v0.2.9 // indirect
+	gitlab.com/phpboyscout/go/forge v0.40.5 // indirect
+	gitlab.com/phpboyscout/go/httpclient v0.2.11 // indirect
 	gitlab.com/phpboyscout/go/mcp v0.2.7 // indirect
 	gitlab.com/phpboyscout/go/observability v0.6.1 // indirect
 	gitlab.com/phpboyscout/go/output v0.2.6 // indirect
 	gitlab.com/phpboyscout/go/redact v0.3.7 // indirect
 	gitlab.com/phpboyscout/go/regexutil v0.2.3 // indirect
 	gitlab.com/phpboyscout/go/tls v0.2.4 // indirect
-	gitlab.com/phpboyscout/go/transit v0.3.4 // indirect
+	gitlab.com/phpboyscout/go/transit v0.3.6 // indirect
 	gitlab.com/phpboyscout/go/transport v0.6.6 // indirect
 	gitlab.com/phpboyscout/go/yamldoc v0.9.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
@@ -202,7 +202,7 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
-	google.golang.org/grpc v1.85.0 // indirect
+	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
