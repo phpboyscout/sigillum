@@ -104,7 +104,7 @@ func refuseSigningOverInput(output, input string) error {
 }
 
 func writeSignature(output string, sig []byte) error {
-	if err := os.WriteFile(filepath.Clean(output), sig, signatureFilePerm); err != nil {
+	if err := os.WriteFile(filepath.Clean(output), sig, signatureFilePerm); err != nil { //nolint:gosec // signatures are public
 		return errors.Wrapf(err, "writing %s", output)
 	}
 
