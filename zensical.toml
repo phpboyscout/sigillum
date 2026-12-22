@@ -1,8 +1,10 @@
 [project]
 site_name = "sigillum"
 site_description = "Standalone artefact signing and verification CLI for the phpboyscout ecosystem"
-site_author = "phpboyscout"
+site_author = "Matt Cockayne"
 site_url = "https://sigillum.phpboyscout.uk"
+repo_url = "https://gitlab.com/phpboyscout/sigillum"
+repo_name = "phpboyscout/sigillum"
 copyright = ""
 
 extra_css = ["stylesheets/extra.css"]
