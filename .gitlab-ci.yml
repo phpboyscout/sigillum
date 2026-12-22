@@ -42,7 +42,7 @@ include:
   # Release — tag-gated goreleaser + default-branch zensical-pages deploy.
   # Signing and notarisation run only on runners trusted with signing work
   # (sigillum#27, cicd spec 0138).
-  - component: gitlab.com/phpboyscout/cicd/goreleaser@main
+  - component: gitlab.com/phpboyscout/cicd/goreleaser@b60d7f0c383cb8d440db0f21ade2599f42a74e17
     inputs:
       runner_tags: [secure]
   - component: gitlab.com/phpboyscout/cicd/zensical-pages@main
