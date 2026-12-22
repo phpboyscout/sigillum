@@ -40,7 +40,11 @@ include:
   - component: gitlab.com/phpboyscout/cicd/go-security@main
 
   # Release — tag-gated goreleaser + default-branch zensical-pages deploy.
+  # Signing and notarisation run only on runners trusted with signing work
+  # (sigillum#27, cicd spec 0138).
   - component: gitlab.com/phpboyscout/cicd/goreleaser@main
+    inputs:
+      runner_tags: [secure]
   - component: gitlab.com/phpboyscout/cicd/zensical-pages@main
 
   # Release MR machinery — the phpboyscout wrapper, NOT apricote's component
@@ -207,8 +211,6 @@ variables:
 # go-tool-base); the v2 signer role trusts this project's tag pipelines via
 # ci_subject_filters in infra/src/main.signing-kms.tf.
 goreleaser:
-  # Signing and notarisation run only on runners trusted with signing work (sigillum#27).
-  tags: [secure]
   id_tokens:
     AWS_WEB_IDENTITY_TOKEN:
       # Must equal the IAM OIDC provider's client_id_list entry
