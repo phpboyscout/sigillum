@@ -128,7 +128,7 @@ for a certificate that may not exist. The message names how many went untried.
 | `message is not addressed to this certificate` | Every recipient was named, and none was you | no, unless the message also carried hidden recipients |
 | `malformed message` | Not readable as OpenPGP | no |
 | `message is larger than this will decrypt` (before decryption) | The message itself exceeds the 128 MiB bound | no |
-| `message is larger than this will decrypt` (after decryption) | What it decompresses to exceeds the 64 MiB plaintext bound: a compression bomb | **yes** |
+| `message is larger than this will decrypt` (after decryption) | The report exceeds the 64 MiB plaintext bound, or the message holds more than 1 MiB that is not the report | **yes** |
 | `message has no integrity protection` | The legacy unprotected packet, which is refused rather than read | no |
 | `stopped before trying every recipient` | The 16-derivation ceiling was reached with candidates left untried | yes |
 | `deriving the shared secret` | The key service refused or was unreachable | yes |
