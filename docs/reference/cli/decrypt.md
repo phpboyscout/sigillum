@@ -138,6 +138,12 @@ for a certificate that may not exist. The message names how many went untried.
 | `symbolic link cannot be resolved` | `--follow-symlinks` was given and the link is broken, or the chain is too long | no |
 | `no unused name to stage content under` | The output directory is too full of leftovers to stage a temporary beside the target | no |
 
+### Printing a report to a terminal
+
+Without `--output`, a report printed to a terminal has its control characters
+shown as codes, such as `\x1b`, and a warning says so. A pipe or a file always
+gets the report exactly as it was sent.
+
 ### `--output` will not name an input
 
 `--output` is refused when it points at the certificate or at the message being

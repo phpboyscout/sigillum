@@ -1,10 +1,12 @@
 package decrypt
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -582,5 +584,62 @@ func TestAcceptRecipient(t *testing.T) {
 				t.Errorf("warned = %v, want %v: %s", warned, tc.warned, log.String())
 			}
 		})
+	}
+}
+
+func TestShowReport(t *testing.T) {
+	t.Parallel()
+
+	const report = "PoC: \x1b[2J\n"
+
+	for name, tc := range map[string]struct {
+		terminal bool
+		want     string
+	}{
+		"a terminal gets it escaped":        {terminal: true, want: `PoC: \x1b[2J` + "\n"},
+		"a pipe or file gets it as written": {want: report},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				out bytes.Buffer
+				log recordingWarner
+			)
+
+			err := showReport(&log, &out, tc.terminal, func(w io.Writer) error {
+				_, err := io.WriteString(w, report)
+
+				return err
+			})
+			if err != nil {
+				t.Fatalf("showReport: %v", err)
+			}
+
+			if out.String() != tc.want {
+				t.Errorf("wrote %q, want %q", out.String(), tc.want)
+			}
+
+			if warned := log.String() != ""; warned != tc.terminal {
+				t.Errorf("warned = %v, want %v", warned, tc.terminal)
+			}
+		})
+	}
+}
+
+func TestShowReport_WritesNothingWhenDecryptingFails(t *testing.T) {
+	t.Parallel()
+
+	broken := errors.New("altered")
+
+	var out bytes.Buffer
+
+	err := showReport(&recordingWarner{}, &out, true, func(w io.Writer) error {
+		_, _ = io.WriteString(w, "partial")
+
+		return broken
+	})
+	if !errors.Is(err, broken) || out.Len() != 0 {
+		t.Errorf("err = %v, wrote %q", err, out.String())
 	}
 }

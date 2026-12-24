@@ -1,6 +1,7 @@
 package decrypt
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"gitlab.com/phpboyscout/sigillum/internal/opfile"
 	"gitlab.com/phpboyscout/sigillum/internal/opfile/opfileafero"
 	"gitlab.com/phpboyscout/sigillum/internal/oprun"
+	"gitlab.com/phpboyscout/sigillum/internal/termtext"
 )
 
 // Errors this command reports.
@@ -120,9 +122,12 @@ func RunDecrypt(ctx context.Context, p *props.Props, opts *DecryptOptions, args 
 	// to reject something we already knew was not ours.
 	deriver := &lazyDeriver{service: service, keyID: opts.Key, log: p.GetLogger()}
 
-	if err := openpgp.Decrypt(ctx, deriver, recipient, message, out.Writer,
-		openpgp.OnUnverifiedSignature(func() { warnUnverified(p.GetLogger()) }),
-	); err != nil {
+	open := func(w io.Writer) error {
+		return openpgp.Decrypt(ctx, deriver, recipient, message, w,
+			openpgp.OnUnverifiedSignature(func() { warnUnverified(p.GetLogger()) }))
+	}
+
+	if err := showReport(p.GetLogger(), out.Writer, termtext.IsTerminal(out.Writer), open); err != nil {
 		return err
 	}
 
@@ -173,6 +178,31 @@ func reportNotes(log warner, findings openpgp.Findings) {
 	for _, note := range findings {
 		log.Warn("the certificate carries something worth checking", "note", note)
 	}
+}
+
+// showReport writes what open decrypts to out, escaping control characters when
+// out is a terminal.
+func showReport(log warner, out io.Writer, terminal bool, open func(io.Writer) error) error {
+	if !terminal {
+		return open(out)
+	}
+
+	var report bytes.Buffer
+	if err := open(&report); err != nil {
+		return err
+	}
+
+	text, escaped := termtext.Escape(report.Bytes())
+	if escaped {
+		log.Warn("the report has control characters, shown here as codes such as \\x1b: " +
+			"use --output to save it exactly as sent")
+	}
+
+	if _, err := out.Write(text); err != nil {
+		return fmt.Errorf("writing the report: %w", err)
+	}
+
+	return nil
 }
 
 func warnUnverified(log warner) {
