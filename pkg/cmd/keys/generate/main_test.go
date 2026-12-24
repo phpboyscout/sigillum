@@ -369,6 +369,32 @@ func TestRunGenerate_TellsTheOperatorToMoveThePrivateHalfOffline(t *testing.T) {
 	assert.Contains(t, generated.Keyvals, created)
 }
 
+func TestRunGenerate_WarnsOfAKeySelfUpdateRefuses(t *testing.T) {
+	t.Parallel()
+
+	const warning = "Self-update refuses this key as too weak. Don't sign releases with it."
+
+	for name, tc := range map[string]struct {
+		args []string
+		warn bool
+	}{
+		"RSA 2048": {[]string{"--algorithm", "rsa", "--rsa-bits", "2048"}, true},
+		"RSA 3072": {[]string{"--algorithm", "rsa", "--rsa-bits", "3072"}, false},
+		"Ed25519":  {[]string{"--algorithm", "ed25519"}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			log := logger.NewBuffer()
+			paths := pathsIn(t.TempDir(), "k.asc", "k.priv")
+
+			require.NoError(t, runGenerateWith(t, &props.Props{Logger: log}, paths, tc.args...))
+			assert.FileExists(t, paths.priv)
+			assert.Equal(t, tc.warn, log.ContainsLevel(logger.WarnLevel, warning))
+		})
+	}
+}
+
 func TestNewCmdGenerate_Flags(t *testing.T) {
 	t.Parallel()
 

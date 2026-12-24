@@ -51,6 +51,7 @@ func RunMint(cmd *cobra.Command, p *props.Props, opts *MintOptions, _ []string) 
 	}
 
 	log := p.GetLogger()
+	signcmd.WarnWeakKey(log, armored)
 
 	// The file is written, and gpg --show-key recovers the fingerprint, so a
 	// failure to read it back is a warning.

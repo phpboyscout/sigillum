@@ -65,7 +65,7 @@ and write both halves.
 | `--algorithm` | *(required)* | `ed25519` or `rsa`. No default; omitting it fails with `required flag(s) "algorithm" not set`. |
 | `--name` | *(required)* | OpenPGP user-id real name. |
 | `--email` | *(required)* | OpenPGP user-id email. |
-| `--rsa-bits` | `4096` | RSA modulus size. `2048`, `3072` or `4096`; anything else fails with `--rsa-bits must be 2048, 3072, or 4096 (got 1024)`. Ignored for Ed25519. |
+| `--rsa-bits` | `4096` | RSA modulus size. `2048`, `3072` or `4096`; anything else fails with `--rsa-bits must be 2048, 3072, or 4096 (got 1024)`. `2048` logs a warning, because self-update refuses an RSA key below 3072 bits. Ignored for Ed25519. |
 | `--private-format` | *(algorithm default)* | Private-half encoding: `openpgp` or `pem`. See below. |
 | `--output` | `<algorithm>.asc` | Path for the armored public key. |
 | `--private-output` | *(derived from `--output`)* | Path for the private half. |
@@ -186,7 +186,8 @@ key; the private half never leaves its backend.
 2. Build a v4 OpenPGP entity around the public half with your user ID, and
    produce the positive-cert self-signature. That self-signature is **one**
    `kms:Sign` call, and it is the only time the private half is consulted.
-3. Armor the result to `--output` and log the fingerprint at INFO.
+3. Armor the result to `--output` and log the fingerprint at INFO. A key below
+   RSA 3072 bits also logs a warning, because self-update refuses it.
 
 The creation time folds into the fingerprint, which is why `--created` exists:
 same key material, same user ID and same creation time re-derives the same

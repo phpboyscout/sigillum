@@ -2,8 +2,12 @@ package mint_test
 
 import (
 	"bytes"
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -49,6 +53,34 @@ func runMint(t *testing.T, p *props.Props, args ...string) error {
 	return signtest.Execute(t, mint.NewCmdMint(p).Command, all...)
 }
 
+func infoEntries(log interface{ Entries() []logger.Entry }) []logger.Entry {
+	return slices.DeleteFunc(log.Entries(), func(e logger.Entry) bool { return e.Level != logger.InfoLevel })
+}
+
+func TestRunMint_WarnsOfAKeySelfUpdateRefuses(t *testing.T) {
+	strong, err := rsa.GenerateKey(rand.Reader, 3072)
+	require.NoError(t, err)
+
+	for name, tc := range map[string]struct {
+		signer crypto.Signer
+		warn   bool
+	}{
+		"RSA 2048": {signtest.RSAKey(t), true},
+		"RSA 3072": {strong, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			signtest.Register(t, &signtest.Backend{BackendName: fakeBackend, Signer: tc.signer})
+
+			out := filepath.Join(t.TempDir(), "out.asc")
+			log := logger.NewBuffer()
+
+			require.NoError(t, runMint(t, &props.Props{Logger: log}, "--backend", fakeBackend, "--output", out))
+			assert.FileExists(t, out)
+			assert.Equal(t, tc.warn, log.ContainsLevel(logger.WarnLevel, "Self-update refuses this key as too weak. Don't sign releases with it."))
+		})
+	}
+}
+
 func TestRunMint_WritesAnArmoredKeyAndLogsItsFingerprint(t *testing.T) {
 	backend := registerRSA(t)
 
@@ -70,7 +102,7 @@ func TestRunMint_WritesAnArmoredKeyAndLogsItsFingerprint(t *testing.T) {
 	assert.Equal(t, keyfile.PublicPerm, info.Mode().Perm())
 	assert.Equal(t, []string{keyID}, backend.KeyIDs)
 
-	entries := log.Entries()
+	entries := infoEntries(log)
 	require.Len(t, entries, 1)
 	assert.Equal(t, "Minted OpenPGP key", entries[0].Message)
 	assert.Equal(t,
@@ -89,7 +121,7 @@ func TestRunMint_LogsTheBackendIdentityNotTheSelector(t *testing.T) {
 	require.NoError(t, runMint(t, &props.Props{Logger: log},
 		"--backend", "aws-kms:prod?kms-region=eu-west-1", "--output", out, "--created", created))
 
-	entries := log.Entries()
+	entries := infoEntries(log)
 	require.Len(t, entries, 1)
 	assert.Equal(t, []any{"backend", "aws-kms:prod"}, entries[0].Keyvals[:2])
 }

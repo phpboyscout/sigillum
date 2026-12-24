@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
+	"gitlab.com/phpboyscout/go-tool-base/pkg/logger"
 	"gitlab.com/phpboyscout/go/errors"
 	minisign "gitlab.com/phpboyscout/go/signing-minisign"
+	"gitlab.com/phpboyscout/go/signing-openpgp/verify"
 )
 
 // FormatOpenPGP and FormatMinisign are the values --format takes.
@@ -30,6 +32,14 @@ func MinisignPublicKey(signer crypto.Signer) (minisign.PublicKey, error) {
 	}
 
 	return minisign.NewPublicKey(pub) //nolint:wrapcheck // go/signing-cli's text, unchanged
+}
+
+// WarnWeakKey warns when self-update's trust set would refuse the armored
+// public key as too weak. The key may still be meant for something else.
+func WarnWeakKey(log logger.Logger, armored []byte) {
+	if _, err := verify.LoadTrustSet(armored); errors.Is(err, verify.ErrWeakKey) {
+		log.Warn("Self-update refuses this key as too weak. Don't sign releases with it.", "reason", err)
+	}
 }
 
 // ParseCreatedTime reads a --created value as RFC3339 in UTC. Empty means now.

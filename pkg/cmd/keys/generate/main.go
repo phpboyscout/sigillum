@@ -67,6 +67,7 @@ func RunGenerate(_ context.Context, p *props.Props, opts *GenerateOptions, _ []s
 		"creation_time", created.Format(time.RFC3339),
 		"fingerprint", key.Fingerprint,
 	)
+	signcmd.WarnWeakKey(log, key.PublicKey)
 	log.Warn("Move the private-half file to offline storage now.",
 		"private_output", privPath,
 	)

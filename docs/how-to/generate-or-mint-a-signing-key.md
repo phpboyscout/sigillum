@@ -47,7 +47,8 @@ Notes:
 - `--algorithm` accepts `ed25519` or `rsa` and has **no default**. Omitting it
   fails with `required flag(s) "algorithm" not set`.
 - `--rsa-bits` (default `4096`; `2048`/`3072`/`4096` accepted) applies only to
-  RSA and is ignored for Ed25519.
+  RSA and is ignored for Ed25519. Use at least `3072` for a release key,
+  because self-update refuses a smaller one. `2048` is generated with a warning.
 - `--private-output` defaults are derived from `--output`: `.asc` → `.priv.asc`
   for Ed25519, `.asc` → `.pem` for RSA. The RSA `.pem` is exactly what the
   `local` signing backend consumes.
