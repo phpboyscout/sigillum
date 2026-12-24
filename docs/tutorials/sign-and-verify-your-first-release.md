@@ -40,12 +40,38 @@ go install gitlab.com/phpboyscout/sigillum/cmd/sigillum@latest
 ```
 
 The `main` package lives at `cmd/sigillum/`, so the install path ends in
-`/cmd/sigillum`. If you would rather not build, download a pre-built binary for
-your platform from the
-[GitLab Releases](https://gitlab.com/phpboyscout/sigillum/-/releases) page and
-put it on your `PATH`.
+`/cmd/sigillum`.
 
-Check it runs:
+If you would rather not build, download the archive for your platform from the
+[GitLab Releases](https://gitlab.com/phpboyscout/sigillum/-/releases) page, with
+`checksums.txt` and `checksums.txt.sig` from the same release. Check them as
+below, then unpack the archive and put `sigillum` on your `PATH`.
+
+### Check the download
+
+Skip this if you used `go install`. In the directory you downloaded to:
+
+```bash
+gpg --auto-key-locate clear,wkd --locate-keys release-v2@phpboyscout.uk
+gpg --verify checksums.txt.sig checksums.txt
+sha256sum --ignore-missing -c checksums.txt
+```
+
+On macOS, use `shasum -a 256` in place of `sha256sum`.
+
+The first command fetches our public keys. The second should say
+`Good signature`, and its last line should be this fingerprint:
+
+```text
+E969 F9AB 1678 97D8 76B6  A93A A44A 36F8 D7AC F36D
+```
+
+The third should print `OK` beside your archive. If any of these differ, don't
+use the download.
+
+Now go back to the tutorial's directory and carry on.
+
+### Check it runs
 
 ```bash
 sigillum --help

@@ -52,7 +52,7 @@ read from disk.
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--public-key` | *(required for this format)* | Path to the armored OpenPGP public key (`.asc`) that identifies the signature. The backend's public half must match it, or `sign` refuses to proceed. |
-| `--append` | `false` | Merge the new signature into an existing armored signature at `--output` instead of overwriting it, producing one armored block with multiple signature packets. A no-op when `--output` does not exist yet. |
+| `--append` | `false` | Merge the new signature into an existing armored signature at `--output` instead of overwriting it, producing one armored block with multiple signature packets. When `--output` does not exist yet, the signature is written on its own. |
 
 `--public-key` is checked in the command body rather than marked required by
 cobra, because the minisign path has to reject it. Omitting it fails with
@@ -143,8 +143,9 @@ sigillum sign --backend aws-kms --key-id alias/release-signing-v2 \
 ```
 
 The result is one armored block holding both signature packets, in the order
-they were written. Verifiers skip packets from issuers they do not know, so the
-same file satisfies consumers trusting either key.
+they were written. `gpg --verify` exits with status 2 unless the reader has both
+public keys. See
+[Dual-sign during key rotation](../../how-to/sign-a-release-artefact.md#dual-sign-during-key-rotation-append).
 
 `--append` reads the existing file, merges packets and rewrites it. When
 `--output` does not exist the fresh signature is written unchanged, so passing

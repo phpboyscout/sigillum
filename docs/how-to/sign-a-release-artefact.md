@@ -81,6 +81,9 @@ sigillum sign \
     checksums.txt
 ```
 
+Use a time after the key was made. An earlier one fails with
+`signature time is before the key's creation time`.
+
 ## Sign with the `local` backend (development)
 
 For development, tutorials, or air-gapped builds, sign with an on-disk PEM key:
@@ -89,6 +92,8 @@ For development, tutorials, or air-gapped builds, sign with an on-disk PEM key:
 sigillum keys generate --algorithm rsa --rsa-bits 4096 \
     --name "Test Signer" --email test@example.org \
     --output release.asc --private-output release.pem
+
+sha256sum my-release-files/* > checksums.txt
 
 sigillum sign \
     --backend local \
@@ -123,10 +128,19 @@ sigillum sign --backend aws-kms --key-id alias/release-signing-v2 \
     --public-key v2.asc --output checksums.txt.sig --append checksums.txt
 ```
 
-The result is one armored block with multiple signature packets. Verifiers skip
-signature packets from issuers they do not know, so a single file serves
-consumers that trust either key. `--append` is a no-op when `--output` does not
-yet exist.
+The result is one armored block holding both signatures. If `--output` does not
+exist yet, `--append` writes a file with one signature.
+
+**`gpg --verify` exits with an error for anyone who has only one of the two
+keys.** It prints `Good signature` for the key it has, then
+`Can't check signature: No public key` for the other, and exits with status 2.
+A script that checks the exit status rejects the release. So publish the new key
+first, and tell people who verify with gpg to import both keys before you ship a
+file signed twice.
+
+The [`go/signing-openpgp/verify`](https://gitlab.com/phpboyscout/go/signing-openpgp)
+library, which our tools use to update themselves, skips a signature from a key
+it doesn't know. Either key is enough there.
 
 ## Verify
 
@@ -179,7 +193,18 @@ The default chain also understands web identity on its own: with `AWS_ROLE_ARN`
 and `AWS_WEB_IDENTITY_TOKEN_FILE` (a path to the token, not the token) set, it
 assumes the role without the `before_script`.
 
-Neither form needs Go or gtb in the pipeline: install the binary and sign.
+Neither form needs Go or gtb in the pipeline. The first one needs the AWS CLI.
+Both need sigillum, which you can download with `curl`:
+
+```bash
+curl -sSfL https://pkg.phpboyscout.uk/sigillum/v0.8.2/sigillum_Linux_x86_64.tar.gz \
+    | tar -xz sigillum
+```
+
+Pin the version you have checked, as in
+[Check the download](../tutorials/sign-and-verify-your-first-release.md#check-the-download).
+The links on the GitLab Releases page redirect through a web page, so `curl`
+saves that page and not the archive.
 
 ## Related
 
