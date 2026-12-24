@@ -9,6 +9,7 @@ tool (
 
 require (
 	github.com/ProtonMail/go-crypto v1.5.2
+	github.com/creack/pty v1.1.24
 	github.com/cucumber/godog v0.16.0
 	github.com/google/go-containerregistry v0.22.1
 	github.com/spf13/afero v1.16.1
@@ -27,6 +28,7 @@ require (
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.1
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
 	gitlab.com/phpboyscout/go/signing-trust v0.3.0
+	golang.org/x/term v0.49.0
 )
 
 require (
@@ -197,7 +199,6 @@ require (
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect

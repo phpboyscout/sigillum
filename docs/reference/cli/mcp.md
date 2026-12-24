@@ -54,6 +54,7 @@ These stay fully runnable on the command line. Over MCP, `call_tool` and
 | `sign`, `sign image` | Makes a signature with the real key. |
 | `keys mint` | Its self-signature is a `kms:Sign` call with the real key. |
 | `keys rotate` | Signs a rotation manifest, which changes what every installed binary trusts. |
+| `revoke` | Signs a revocation list, which can't be undone. |
 | `keys minisign`, `keys publish`, `keys wkd` | Write what consumers pin against. |
 | `decrypt` | Spends a KMS credential and reveals report plaintext. |
 | `certificate` | Its signatures are made by `kms:Sign`. |

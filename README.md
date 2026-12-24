@@ -234,8 +234,9 @@ recipes.
 | Path | What lives there |
 | --- | --- |
 | `cmd/sigillum/` | The `main` entry point and the blank imports that decide what is compiled in: signing backends (`signing.go`), encryption backends (`encryption.go`), the OS keychain (`keychain.go`) and the GitLab release source (`forge.go`). |
-| `pkg/cmd/root/` | The root command: wiring, config loading, and attaching `sign`, `keys`, `decrypt` and `certificate`. |
+| `pkg/cmd/root/` | The root command: wiring, config loading, and attaching `sign`, `keys`, `revoke`, `decrypt` and `certificate`. |
 | `pkg/cmd/sign/`, `pkg/cmd/keys/` | The signing commands. `keys` is a group with one package per subcommand. |
+| `pkg/cmd/revoke/` | The command that issues a tool's plugin revocation list. |
 | `pkg/cmd/decrypt/`, `pkg/cmd/certificate/` | The encrypted-report commands. |
 | `internal/openpgp/` | Reading and decrypting an OpenPGP message for `decrypt`. |
 | `internal/signcmd/` | What `sign` and `keys` share: the backend flags, `--backend` selector resolution and key-file writing. |

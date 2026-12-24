@@ -78,6 +78,9 @@ type world struct {
 	// to change nothing.
 	manifestBefore string
 
+	// badBuilds names the plugin builds a scenario revokes.
+	badBuilds []string
+
 	mcpTools []string
 	mcpCall  mcpResult
 }
@@ -573,6 +576,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	registerDecryptSteps(ctx, w)
 	registerImageSteps(ctx, w)
 	registerRotationSteps(ctx, w)
+	registerRevokeSteps(ctx, w)
 	registerMCPSteps(ctx, w)
 
 	ctx.Given(`^a freshly built sigillum binary$`, w.aFreshlyBuiltBinary)

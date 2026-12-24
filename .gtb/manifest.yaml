@@ -187,3 +187,10 @@ commands:
           cmd.go: ""
         protected: true
         mcp_enabled: false
+  - name: revoke
+    description: Issue a signed revocation list for a tool's plugins
+    args: NoArgs
+    hashes:
+      cmd.go: ""
+    protected: true
+    mcp_enabled: false

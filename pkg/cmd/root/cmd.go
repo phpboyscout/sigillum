@@ -15,6 +15,7 @@ import (
 	certificate "gitlab.com/phpboyscout/sigillum/pkg/cmd/certificate"
 	decrypt "gitlab.com/phpboyscout/sigillum/pkg/cmd/decrypt"
 	keys "gitlab.com/phpboyscout/sigillum/pkg/cmd/keys"
+	revoke "gitlab.com/phpboyscout/sigillum/pkg/cmd/revoke"
 	sign "gitlab.com/phpboyscout/sigillum/pkg/cmd/sign"
 	"os"
 )
@@ -54,7 +55,8 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 		return nil, nil, err
 	}
 
-	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p))
+	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p),
+		revoke.NewCmdRevoke(p))
 
 	return rootCmd, p, nil
 }

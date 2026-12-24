@@ -17,10 +17,11 @@ defaults, failure modes and flag combinations that `--help` has no room for.
 | [`sign`](sign.md) | Produce a detached signature over one file: armored OpenPGP for checksum manifests, or minisign for release artefacts. |
 | [`sign image`](sign.md#sign-image) | Sign a container image by digest and push the signature to its registry, in the forms cosign verifies. |
 | [`keys`](keys.md) | Manage signing keys: `generate`, `generate-image`, `mint`, `wkd`, `minisign`, `publish`. |
+| [`revoke`](revoke.md) | Issue a signed revocation list, so that installed copies of a tool stop trusting a plugin signing key, a plugin build or a version of the tool. |
 | [`decrypt`](decrypt.md) | Read an OpenPGP message addressed to a KMS-backed certificate. |
 | [`certificate`](certificate.md) | Assemble a publishable certificate whose keys both live in a key service. |
 
-All four are sigillum's own, in `pkg/cmd`, and mounted as **top-level**
+All of them are sigillum's own, in `pkg/cmd`, and mounted as **top-level**
 commands. That is the point of sigillum existing separately from gtb. The
 commands are thin, so where a defect belongs depends on what went wrong. A wrong
 flag, message or output path belongs in this repository. A wrong signature

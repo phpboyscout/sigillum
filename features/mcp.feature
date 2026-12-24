@@ -34,6 +34,7 @@ Feature: The MCP tool surface
       | sigillum_sign_image      |
       | sigillum_keys_mint       |
       | sigillum_keys_rotate     |
+      | sigillum_revoke          |
       | sigillum_keys_minisign   |
       | sigillum_keys_publish    |
       | sigillum_keys_wkd        |

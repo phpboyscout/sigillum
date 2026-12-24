@@ -41,6 +41,14 @@ if you do not.
   binaries to trust a new release key or stop trusting a compromised one, from
   the empty fire drill onwards.
 
+## Plugins
+
+- **[Revoke a plugin](revoke-a-plugin.md)**: sign a revocation list, so that
+  installed copies of a tool stop running a bad plugin, then publish it and check
+  it arrived.
+- **[Plugin revocation runbook template](plugin-revocation-runbook.md)**: the
+  page to fill in for your own tool before its first plugin ships.
+
 ## Checking a release
 
 - **[Rebuild a sigillum release](rebuild-a-release.md)**: build a tagged release

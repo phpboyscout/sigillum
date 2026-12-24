@@ -179,7 +179,7 @@ comes from the framework and does not apply here.
 
 `sigillum mcp start` serves only the commands that report state or work with
 public key material, over stdio. An agent driving it cannot sign, mint, rotate,
-publish, decrypt, run a config command that changes anything, or update the
+revoke, publish, decrypt, run a config command that changes anything, or update the
 binary, and no setting changes that. It can still write files: the key
 generators take an output path and `--force`, so an account that can write a
 trust key or the config file lets an agent overwrite them. The served list is in the [`mcp` reference](../reference/cli/mcp.md).

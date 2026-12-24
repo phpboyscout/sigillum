@@ -39,9 +39,10 @@ subcommand here. See the trap below about the binary's own description string.
 
 ## Status
 
-Pre-1.0. The `sign` / `keys` / `certificate` / `decrypt` surface is in place and
+Pre-1.0. The `sign` / `keys` / `revoke` / `certificate` / `decrypt` surface is in place and
 exercised end to end by the behaviour suite (`features/signing.feature`,
-`features/image-signing.feature`, `features/decrypt.feature`). Named signing
+`features/image-signing.feature`, `features/revoke.feature`,
+`features/decrypt.feature`). Named signing
 backend instances (`--backend aws-kms:prod?kms-region=eu-west-1`, first
 specified in go/signing-cli's spec 0001) are live. Production signing runs
 through AWS KMS over OIDC.
