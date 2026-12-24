@@ -161,6 +161,11 @@ Signature files are written mode `0644`. A signature is public by design (it is
 distributed alongside the thing it signs), so world-readable is correct rather
 than an oversight.
 
+The signature is written to a temporary file in the same directory and renamed
+into place, so a run that fails leaves the previous signature alone. An
+`--output` that is a symbolic link, a directory or a device is refused with
+`destination is not a regular file`.
+
 ## What the log line tells you
 
 A successful OpenPGP run emits one INFO line on stderr:

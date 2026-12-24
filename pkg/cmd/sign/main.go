@@ -12,6 +12,7 @@ import (
 	"gitlab.com/phpboyscout/go/errors"
 
 	"gitlab.com/phpboyscout/sigillum/internal/opdest"
+	"gitlab.com/phpboyscout/sigillum/internal/opfile"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 )
 
@@ -96,20 +97,47 @@ func sameSignPath(output, input string) bool {
 	return os.SameFile(outInfo, inInfo)
 }
 
-func refuseSigningOverInputs(output, input string, opts *SignOptions) error {
+// checkOutput refuses an output sign can't or mustn't replace, before the key
+// service is asked for a signature.
+func checkOutput(output, input string, opts *SignOptions) error {
 	if sameSignPath(output, input) {
 		return errors.Newf("refusing to write signature to %q which equals the input path %q", output, input)
 	}
 
 	publicKey := opdest.Input{Flag: "--" + flagPublicKey, Path: opts.PublicKey}
 
-	return signcmd.RefuseOutputOverKey(output, opts.KeyID, publicKey) //nolint:wrapcheck // names the flags already
-}
+	if err := signcmd.RefuseOutputOverKey(output, opts.KeyID, publicKey); err != nil {
+		return err //nolint:wrapcheck // names the flags already
+	}
 
-func writeSignature(output string, sig []byte) error {
-	if err := os.WriteFile(filepath.Clean(output), sig, signatureFilePerm); err != nil { //nolint:gosec // signatures are public
-		return errors.Wrapf(err, "writing %s", output)
+	// opfile refuses these too, but its advice names a flag sign doesn't have.
+	if info, err := os.Lstat(output); err == nil && !info.Mode().IsRegular() {
+		return errors.Wrapf(opfile.ErrNotRegular, "writing %s: --output must name an ordinary file, not a link to one", output)
 	}
 
 	return nil
+}
+
+// writeSignature stages the write, so a failure leaves the signature already
+// there, which --append may have read, as it was.
+func writeSignature(log logger.Logger, output string, sig []byte) error {
+	w, err := opfile.Create(opfile.OS(), output, signatureFilePerm)
+	if err != nil {
+		return errors.Wrapf(err, "writing %s", output)
+	}
+
+	defer w.Abandon()
+
+	if _, err := w.Write(sig); err != nil {
+		return errors.Wrapf(err, "writing %s", output)
+	}
+
+	err = w.Commit()
+	if errors.Is(err, opfile.ErrDurabilityUnconfirmed) {
+		log.Warn("the signature was written but its durability could not be confirmed", "detail", err)
+
+		return nil
+	}
+
+	return errors.Wrapf(err, "writing %s", output)
 }

@@ -30,7 +30,7 @@ func signMinisign(cmd *cobra.Command, log logger.Logger, opts *SignOptions, inpu
 		output = input + ".minisig"
 	}
 
-	if err := refuseSigningOverInputs(output, input, opts); err != nil {
+	if err := checkOutput(output, input, opts); err != nil {
 		return err
 	}
 
@@ -50,7 +50,7 @@ func signMinisign(cmd *cobra.Command, log logger.Logger, opts *SignOptions, inpu
 		return err //nolint:wrapcheck // names the step already
 	}
 
-	if err := writeSignature(output, sig); err != nil {
+	if err := writeSignature(log, output, sig); err != nil {
 		return err
 	}
 

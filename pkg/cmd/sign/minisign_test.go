@@ -15,6 +15,7 @@ import (
 	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 
 	"gitlab.com/phpboyscout/sigillum/internal/opdest"
+	"gitlab.com/phpboyscout/sigillum/internal/opfile"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"
 )
@@ -246,4 +247,38 @@ func TestRunSign_RefusesToWriteOverAKey(t *testing.T) {
 			assert.Equal(t, before, after)
 		})
 	}
+}
+
+func TestRunSign_RefusesALinkedOutputAndLeavesItsTarget(t *testing.T) {
+	req, _ := minisignFixture(t)
+	dir := t.TempDir()
+	target := signtest.WriteFile(t, dir, "target", "something else")
+	req.output = filepath.Join(dir, "out.minisig")
+	require.NoError(t, os.Symlink(target, req.output))
+
+	err := runSign(t, req)
+	require.ErrorIs(t, err, opfile.ErrNotRegular)
+	assert.NotContains(t, err.Error(), "--follow-symlinks", "sign has no such flag")
+
+	kept, err := os.ReadFile(target)
+	require.NoError(t, err)
+	assert.Equal(t, "something else", string(kept))
+}
+
+func TestRunSign_ReplacesTheOutputRatherThanRewritingIt(t *testing.T) {
+	req, _ := minisignFixture(t)
+	dir := t.TempDir()
+	req.output = signtest.WriteFile(t, dir, "out.minisig", "the previous signature")
+	other := filepath.Join(dir, "other")
+	require.NoError(t, os.Link(req.output, other))
+
+	require.NoError(t, runSign(t, req))
+
+	kept, err := os.ReadFile(other)
+	require.NoError(t, err)
+	assert.Equal(t, "the previous signature", string(kept))
+
+	info, err := os.Stat(req.output)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o644), info.Mode().Perm())
 }
