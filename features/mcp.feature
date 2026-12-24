@@ -21,7 +21,6 @@ Feature: The MCP tool surface
       | sigillum_doctor_report       |
       | sigillum_keys_generate       |
       | sigillum_keys_generate-image |
-      | sigillum_keys_minisign       |
       | sigillum_version             |
 
   Scenario Outline: A withheld command cannot be called over MCP
@@ -35,6 +34,7 @@ Feature: The MCP tool surface
       | sigillum_sign_image      |
       | sigillum_keys_mint       |
       | sigillum_keys_rotate     |
+      | sigillum_keys_minisign   |
       | sigillum_keys_publish    |
       | sigillum_keys_wkd        |
       | sigillum_decrypt         |

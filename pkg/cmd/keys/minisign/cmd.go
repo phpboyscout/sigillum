@@ -18,7 +18,8 @@ type MinisignOptions struct {
 	Force   bool
 }
 
-// NewCmdMinisign returns the keys minisign command.
+// NewCmdMinisign returns the keys minisign command. It is kept off the MCP tool
+// surface: it writes what consumers pin against.
 func NewCmdMinisign(p *props.Props) *setup.Command {
 	opts := &MinisignOptions{}
 
@@ -41,7 +42,7 @@ func NewCmdMinisign(p *props.Props) *setup.Command {
 
 	signcmd.AddBackendFlags(cmd.Command, &opts.Backend, &opts.KeyID)
 
-	return cmd
+	return setup.ExcludeFromMCP(cmd)
 }
 
 const longHelp = `Resolve an Ed25519 signing key through a backend and print its minisign

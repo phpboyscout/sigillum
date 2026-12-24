@@ -13,6 +13,7 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/logger"
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
+	"gitlab.com/phpboyscout/go-tool-base/pkg/setup"
 	libminisign "gitlab.com/phpboyscout/go/signing-minisign"
 	"gitlab.com/phpboyscout/go/signing/keyfile"
 
@@ -172,4 +173,10 @@ func TestRunMinisign_RefusesABackendFlagBesideANamedInstance(t *testing.T) {
 	err := signtest.Execute(t, minisign.NewCmdMinisign(signtest.Props()).Command,
 		"--backend", "aws-kms:prod", "--kms-region", "eu-west-1", "--key-id", "alias/artefact")
 	require.ErrorContains(t, err, `--kms-region configures the default "aws-kms" backend, not the named instance "aws-kms:prod"`)
+}
+
+func TestNewCmdMinisign_IsNotAnMCPTool(t *testing.T) {
+	cmd := minisign.NewCmdMinisign(signtest.Props())
+
+	assert.Equal(t, setup.MCPExposureExcluded, setup.MCPExposureOf(cmd.Command))
 }
