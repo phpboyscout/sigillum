@@ -186,6 +186,11 @@ func TestReproducibilityOptions(t *testing.T) {
 			wantErr: ErrReproducibleNeedsTime,
 		},
 		{
+			name:    "a --signed-at in the future is refused",
+			opts:    CertificateOptions{SignedAt: "9999-01-01T00:00:00Z"},
+			wantErr: ErrSignedInFuture,
+		},
+		{
 			name:    "an unparseable --signed-at is refused",
 			opts:    CertificateOptions{SignedAt: "not a time"},
 			wantErr: nil, // a parse error, not a sentinel — asserted as non-nil below

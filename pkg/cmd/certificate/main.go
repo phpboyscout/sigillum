@@ -1,6 +1,7 @@
 package certificate
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/elliptic"
@@ -34,6 +35,12 @@ var (
 
 	// ErrReproducibleNeedsTime means --reproducible was set without --signed-at.
 	ErrReproducibleNeedsTime = errors.New("--reproducible requires --signed-at")
+
+	// ErrSignedInFuture means --signed-at is later than the clock.
+	ErrSignedInFuture = errors.New("--signed-at is in the future")
+
+	// ErrUnusableCertificate means the assembled certificate failed its check.
+	ErrUnusableCertificate = errors.New("the assembled certificate cannot be used, so it was not written")
 )
 
 // ErrNoPublicKey means the chosen backend cannot expose the encryption key's
@@ -118,8 +125,8 @@ func RunCertificate(ctx context.Context, p *props.Props, opts *CertificateOption
 	return nil
 }
 
-// assemble builds the certificate, applying the reproducibility options the
-// operator asked for.
+// assemble builds and checks the certificate, applying the reproducibility
+// options the operator asked for.
 func assemble(
 	opts *CertificateOptions,
 	created time.Time,
@@ -134,11 +141,16 @@ func assemble(
 		return nil, err
 	}
 
-	return certificate.Certificate{
+	der, err := certificate.Certificate{
 		UserID:  opts.UserId,
 		Created: created,
 		Subkey:  subkey,
 	}.Assemble(signer, assembleOpts...)
+	if err != nil {
+		return nil, err
+	}
+
+	return der, checkUsable(der, time.Now())
 }
 
 // reproducibilityOptions turns --signed-at and --reproducible into the assembly
@@ -173,6 +185,11 @@ func reproducibilityOptions(opts *CertificateOptions, log interface {
 		signedAt, err := time.Parse(time.RFC3339, opts.SignedAt)
 		if err != nil {
 			return nil, fmt.Errorf("parsing --signed-at: %w", err)
+		}
+
+		if signedAt.After(time.Now()) {
+			return nil, fmt.Errorf("%w: nobody could encrypt to the certificate until %s",
+				ErrSignedInFuture, signedAt.UTC().Format(time.RFC3339))
 		}
 
 		out = append(out, certificate.WithSignatureTime(signedAt.UTC()))
@@ -361,6 +378,26 @@ func curveOID(c elliptic.Curve) ([]byte, error) {
 	}
 
 	return oid, nil
+}
+
+// checkUsable reads the certificate back as a correspondent would, verifying its
+// signatures and that a message can be encrypted to it at now.
+func checkUsable(der []byte, now time.Time) error {
+	if _, _, err := certificate.ParseAt(der, now); err != nil {
+		return fmt.Errorf("%w: %w", ErrUnusableCertificate, err)
+	}
+
+	// go-crypto too, because Parse accepts a signature dated in the future.
+	entities, err := openpgp.ReadKeyRing(bytes.NewReader(der))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrUnusableCertificate, err)
+	}
+
+	if _, ok := entities[0].EncryptionKey(now); !ok {
+		return fmt.Errorf("%w: it has no key a message can be encrypted to", ErrUnusableCertificate)
+	}
+
+	return nil
 }
 
 // write emits the certificate, armoured or binary.

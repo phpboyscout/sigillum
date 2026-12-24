@@ -103,6 +103,8 @@ signature is PKCS#1 v1.5, which is what a KMS will produce.
 |---|---|
 | `required flag not set` | A required flag is missing, or `--backend` was omitted when several backends are compiled in. The message for `--created` explains why it has no default |
 | `--reproducible requires --signed-at` | `--reproducible` was given without an explicit signature time to pin |
+| `--signed-at is in the future` | The signature time is later than your clock. Correspondents' tools refuse such a certificate until that time |
+| `the assembled certificate cannot be used` | The finished certificate was read back, and a signature did not verify or no message could be encrypted to it. Nothing was written. Check that `--certify-key` and `--encrypt-key` name the keys you meant |
 | `no key service backends are compiled into this binary` | A build with no backend linked in; nothing can be published |
 | `backend cannot expose the encryption key's public half` | The chosen key service cannot supply the subkey point |
 | `unsupported curve` | The encryption key is not on P-256, P-384 or P-521 |
