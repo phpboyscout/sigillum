@@ -20,12 +20,17 @@ lives in upstream modules.
 sigillum  (this repo: a gtb-generated CLI)
    │  owns the commands in pkg/cmd; blank-imports the backends
    │
-   ├─ sign, keys {generate, generate-image, mint, wkd, minisign, publish}
-   │     └─ gitlab.com/phpboyscout/go/signing
-   │           all signing & verification logic; the crypto.Signer
-   │           backend registry; helpers go/signing/openpgpkey (packet
-   │           assembly, WKD), go/signing/keyfile (key-file writes) and
-   │           go/signing/verify (client-side checks)
+   ├─ sign, keys {generate, generate-image, mint, wkd, minisign, publish, rotate}
+   │     ├─ gitlab.com/phpboyscout/go/signing
+   │     │     the crypto.Signer backend registry; helpers keyfile
+   │     │     (key-file writes) and keysite (the public-key site)
+   │     ├─ gitlab.com/phpboyscout/go/signing-openpgp
+   │     │     openpgpkey (packet assembly, WKD) and verify
+   │     │     (client-side checks)
+   │     ├─ gitlab.com/phpboyscout/go/signing-minisign
+   │     │     minisign keys and signatures
+   │     └─ gitlab.com/phpboyscout/go/signing-trust
+   │           the manifest that rotates release keys
    │
    ├─ sign image
    │     └─ gitlab.com/phpboyscout/go/signing-sigstore
@@ -38,15 +43,19 @@ sigillum  (this repo: a gtb-generated CLI)
 The encryption side sits beside it and is covered under
 [Who owns what](#who-owns-what) below.
 
-Read that top to bottom: **sigillum → go/signing (+ go/signing-sigstore for
-images) → backends**.
+Read that top to bottom: **sigillum → the format modules → go/signing →
+backends**.
 
 ## Who owns what
 
-**`go/signing`** holds the logic. Signing, verification, the OpenPGP packet
-assembly (`openpgpkey`), the WKD tree writer, the key-file writer
-(`keyfile`), and the `crypto.Signer` backend registry. A backend registers
+**`go/signing`** holds the `crypto.Signer` backend registry, the key-file writer
+(`keyfile`) and the public-key site writer (`keysite`). A backend registers
 itself here, and the command layer never hard-codes one.
+
+**`go/signing-openpgp`** holds the OpenPGP packet assembly and the WKD tree
+writer (`openpgpkey`), and verification (`verify`).
+**`go/signing-minisign`** does the same for minisign, and
+**`go/signing-trust`** builds the rotation manifest.
 
 **`go/signing-sigstore`** signs container images. It takes a
 `crypto.Signer` from the same registry, so an image is signed by the same
@@ -63,7 +72,7 @@ rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCer
 The signing commands share `internal/signcmd`. It turns each backend's settings
 into flags, resolves `--backend` to a signer, and writes key files with the
 `--force` hint in the refusal. Each command's handler parses its flags, calls
-`go/signing` or `go/signing-sigstore`, and reports the result.
+the module for its format, and reports the result.
 
 The `sign` and `keys` commands began in gtb and were then moved into a separate
 `go/signing-cli` module, so that gtb and sigillum could share them. sigillum
@@ -104,8 +113,8 @@ took the commands over.
 
 The boundary that still matters is the one between the commands and the
 signing logic. A command parses flags and writes files. Everything that
-decides what a signature contains is in `go/signing` or
-`go/signing-sigstore`, where other tools can reuse it without a CLI.
+decides what a signature contains is in the format modules, where other tools
+can reuse it without a CLI.
 
 ## No cycle, by construction
 

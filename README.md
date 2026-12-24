@@ -63,7 +63,7 @@ pipeline needs neither gtb nor Go. Install one binary and sign.
 **There is no `sigillum verify`.** sigillum signs and decrypts. Verification
 happens elsewhere: `gpg --verify` for OpenPGP output, `minisign -Vm` (or the
 consumers themselves) for `.minisig` output, and the Go library
-`gitlab.com/phpboyscout/go/signing/verify` for tools checking their own
+`gitlab.com/phpboyscout/go/signing-openpgp/verify` for tools checking their own
 downloads during self-update.
 
 The OpenPGP and minisign paths also need **different key algorithms** (RSA and
@@ -72,7 +72,7 @@ in [`docs/explanation/what-sigillum-does-not-do.md`](docs/explanation/what-sigil
 
 ## Architecture
 
-The signing logic is upstream in `go/signing`, and sigillum adds none of its
+The signing logic is upstream in the `go/signing` family of modules, and sigillum adds none of its
 own: its `sign` and `keys` commands are the command line over that library. The
 encryption side is different. The cryptographic primitives and the
 certificate assembler are upstream in `go/encryption`, but reading an OpenPGP

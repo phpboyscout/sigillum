@@ -198,7 +198,7 @@ underlying key.
 
 | Situation | Message |
 |---|---|
-| Ed25519 key | `minting armored public key: got ed25519.PublicKey: unsupported key type: only RSA is supported` |
+| Ed25519 key | `minting armored public key: got ed25519.PublicKey: unsupported key type: a signer must hold an RSA key` |
 | `--output -` | `--output "-" (stdout) is not supported; pass a file path` |
 | `--output` naming the `--key-id` file, or a link to it | `--output names a file this command is reading: it resolves to key.pem, which is also --key-id` |
 | Output exists, no `--force` | `writing output: "release.asc" (pass --force to overwrite): output file already exists` |

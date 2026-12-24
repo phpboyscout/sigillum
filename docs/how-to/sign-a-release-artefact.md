@@ -97,14 +97,15 @@ sigillum sign \
     checksums.txt
 ```
 
-The `local` backend accepts unencrypted PKCS#1 and PKCS#8 PEM private keys
-holding either an **RSA** or an **Ed25519** key, but only the RSA ones are
-usable here, because OpenPGP signing is RSA-only. An Ed25519 PEM fails with
-`computing signature: DetachSign: ed25519.PublicKey: unsupported key type: only
-RSA is supported`; that key belongs to the
-[minisign lane](sign-an-artefact-for-rust-consumers.md).
+The `local` backend loads RSA, Ed25519 and ECDSA P-256 private keys from
+unencrypted PEM files. Only the RSA ones are usable here, because OpenPGP
+signing is RSA-only. An Ed25519 PEM fails with
+`computing signature: DetachSign: ed25519.PublicKey: unsupported key type: a signer must hold an RSA key`.
+That key belongs to the
+[minisign lane](sign-an-artefact-for-rust-consumers.md), and an ECDSA one
+[signs images](sign-a-container-image.md).
 
-The backend does not decrypt encrypted PEMs, and rejects ECDSA outright. Protect
+The backend does not decrypt encrypted PEMs. Protect
 the key file with filesystem-level encryption (LUKS, `age`) or use the `aws-kms`
 backend so the key never leaves the HSM.
 
@@ -141,7 +142,7 @@ rm -rf "$TMPGNUPG"
 ```
 
 The same output also verifies under any modern OpenPGP implementation and under
-the in-tool verifier in `gitlab.com/phpboyscout/go/signing/verify`, which
+the in-tool verifier in `gitlab.com/phpboyscout/go/signing-openpgp/verify`, which
 downstream tools use during self-update.
 
 ## CI integration: GitLab + AWS OIDC

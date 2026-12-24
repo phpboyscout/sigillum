@@ -26,7 +26,7 @@ paths, and a key from one lane cannot be used in the other.
 | Output | `<input>.sig` | `<input>.minisig` |
 | Identity comes from | `--public-key` (an `.asc`) | the signer itself |
 | Published via | `keys wkd` (Web Key Directory) | `keys publish` (static keys site) |
-| Verified by | `gpg`, `go/signing/verify` | `minisign`, cargo-binstall, rtb-update |
+| Verified by | `gpg`, `go/signing-openpgp/verify` | `minisign`, cargo-binstall, rtb-update |
 
 `--public-key` and `--append` are refused on the minisign path, and `--project`
 is refused on the OpenPGP path. Those are hard errors rather than ignored flags,
@@ -259,7 +259,7 @@ recording the project there is evidence rather than a label.
   key fails with *minisign requires an Ed25519 signing key, but --key-id
   resolved to \*rsa.PublicKey*. Use a separate Ed25519 key.
 - **An Ed25519 key cannot sign OpenPGP.** The reverse fails with *unsupported
-  key type: only RSA is supported*. One key cannot serve both lanes; a project
+  key type: a signer must hold an RSA key*. One key cannot serve both lanes; a project
   publishing both signs with two keys.
 - **KMS caps the signed message at 4096 bytes.** That is why the artefact is
   hashed first; a caller that skipped the prehash gets a typed error rather than

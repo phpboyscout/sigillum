@@ -89,7 +89,7 @@ would leave you believing something was in play that was not.
 | `--format minisign --public-key …` | `--public-key is not accepted for --format minisign; it is a --format openpgp flag` |
 | `--format minisign --append` | `--append is not accepted for --format minisign; it is a --format openpgp flag` |
 | `--format openpgp --project …` | `--project is not accepted for --format openpgp; it is a --format minisign flag` |
-| `--format openpgp` with an Ed25519 key | `computing signature: DetachSign: ed25519.PublicKey: unsupported key type: only RSA is supported` |
+| `--format openpgp` with an Ed25519 key | `computing signature: DetachSign: ed25519.PublicKey: unsupported key type: a signer must hold an RSA key` |
 | `--format openpgp --backend local` with an armored OpenPGP secret key (the Ed25519 `.priv.asc`) | `constructing signer: ./ed.priv.asc: unsupported key type: an armored OpenPGP secret key; the local backend reads PEM only`, with the hints `OpenPGP signing takes an RSA key (keys generate --algorithm rsa); an Ed25519 key signs with --format minisign` and `write the private half as PKCS#8 PEM instead (keys generate --private-format pem)` |
 | `--format minisign --backend local` with the same file | The same error, with only the `--private-format pem` hint |
 | `--format minisign` with an RSA key | `minisign requires an Ed25519 signing key, but --key-id resolved to *rsa.PublicKey; RSA keys sign the OpenPGP manifest path (--format openpgp) instead` |

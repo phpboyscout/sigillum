@@ -89,7 +89,7 @@ OpenPGP public key on disk". It does **not** generate a private key.
 
 `keys mint` is **RSA-only**, because it builds an OpenPGP entity. Pointing it at
 an Ed25519 key fails with `minting armored public key: got ed25519.PublicKey:
-unsupported key type: only RSA is supported`. The minisign equivalent for an
+unsupported key type: a signer must hold an RSA key`. The minisign equivalent for an
 Ed25519 key is
 [`keys minisign`](sign-an-artefact-for-rust-consumers.md#emit-the-public-key-consumers-pin),
 which emits a minisign public key rather than an OpenPGP one.

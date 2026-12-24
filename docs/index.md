@@ -124,8 +124,10 @@ backends, and owns one piece of real work: reading an OpenPGP message for
 ```
 sigillum  (this CLI: owns the commands, ships the backends)
    │
-   ├─ sign, keys   →  go/signing   signing & verification logic
-   │                     └─ go/signing/openpgpkey, .../verify   OpenPGP + WKD helpers
+   ├─ sign, keys   →  go/signing            backend registry, key files, public-key site
+   │                  go/signing-openpgp    OpenPGP signatures, WKD, verification
+   │                  go/signing-minisign   minisign signatures
+   │                  go/signing-trust      the rotation manifest
    ├─ sign image   →  go/signing-sigstore   cosign signature + Sigstore bundle
    │       ├─ go/signing-aws-kms   AWS KMS backend   (blank-imported)
    │       └─ go/signing/local     local PEM backend (blank-imported)
@@ -136,7 +138,9 @@ sigillum  (this CLI: owns the commands, ships the backends)
            └─ go/encryption/local     local PEM backend (blank-imported)
 ```
 
-- **`go/signing`** holds all signing and verification logic.
+- **`go/signing`** holds the backend registry and the key-file handling.
+- **`go/signing-openpgp`** and **`go/signing-minisign`** make and check the
+  signatures, and **`go/signing-trust`** the key-rotation manifest.
 - **`go/signing-sigstore`** signs container images in cosign's formats.
 - **`go/encryption`** holds the certificate assembler and parser and the
   cryptographic steps of decryption.

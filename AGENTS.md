@@ -34,7 +34,7 @@ is written down: see
 The headline is that **there is no `verify` command.** sigillum signs and
 decrypts; it does not verify. Verification belongs where the trust anchor lives
 (the consumer already knows which key it trusts), so it is done with
-`gpg --verify`, `minisign -Vm`, or the `go/signing/verify` library, never a
+`gpg --verify`, `minisign -Vm`, or the `go/signing-openpgp/verify` library, never a
 subcommand here. See the trap below about the binary's own description string.
 
 ## Status

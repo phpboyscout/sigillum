@@ -31,7 +31,7 @@ surface does. Verification happens in three other places:
 - **`cosign verify --key <pub> --insecure-ignore-tlog <image>@sha256:<hex>`**
   for image signatures from `sign image`. Nothing is uploaded to a
   transparency log, so the log check has to be off.
-- **[`gitlab.com/phpboyscout/go/signing/verify`](https://signing.go.phpboyscout.uk)**,
+- **[`gitlab.com/phpboyscout/go/signing-openpgp/verify`](https://gitlab.com/phpboyscout/go/signing-openpgp)**,
   a Go library, for tools that check their own downloads during self-update.
   sigillum links it for its *own* `update` command; it does not expose it.
 
@@ -47,12 +47,12 @@ that does both.
 
 | Format | Key algorithm | What fails otherwise |
 |---|---|---|
-| `openpgp` | RSA only | `computing signature: DetachSign: ed25519.PublicKey: unsupported key type: only RSA is supported` |
+| `openpgp` | RSA only | `computing signature: DetachSign: ed25519.PublicKey: unsupported key type: a signer must hold an RSA key` |
 | `minisign` | Ed25519 only | `minisign requires an Ed25519 signing key, but --key-id resolved to *rsa.PublicKey; RSA keys sign the OpenPGP manifest path (--format openpgp) instead` |
 
 `keys mint` inherits the RSA-only constraint, because minting builds an OpenPGP
 entity: pointing it at an Ed25519 key fails with *minting armored public key:
-got ed25519.PublicKey: unsupported key type: only RSA is supported*.
+got ed25519.PublicKey: unsupported key type: a signer must hold an RSA key*.
 
 The cause is upstream and structural rather than a policy choice. go-crypto's
 OpenPGP Ed25519 branch requires a concrete `*ed25519.PrivateKey` and offers no
@@ -69,7 +69,7 @@ Both backends load an ECDSA P-256 key, because `sign image` uses one. The two
 file formats refuse it:
 
 - `--format openpgp` fails with *computing signature: DetachSign:
-  \*ecdsa.PublicKey: unsupported key type: only RSA is supported*.
+  \*ecdsa.PublicKey: unsupported key type: a signer must hold an RSA key*.
 - `--format minisign` fails with *minisign requires an Ed25519 signing key, but
   --key-id resolved to \*ecdsa.PublicKey; RSA keys sign the OpenPGP manifest
   path (--format openpgp) instead*.
