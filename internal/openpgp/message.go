@@ -2,6 +2,7 @@ package openpgp
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -320,101 +321,69 @@ func readBounded(r io.Reader, what string) ([]byte, error) {
 	return raw, nil
 }
 
-// decryptBody opens the encrypted-data packet with the recovered session key
-// and writes the literal data out.
+// protectedData returns the message from its first integrity-protected packet
+// on.
 //
-// This is the part the core module deliberately does not do: it is a full
-// OpenPGP concern — symmetric modes, integrity protection, compression — and a
-// mature implementation already handles it. The core's job ends at the key.
-func decryptBody(rest []byte, cipher packet.CipherFunction, sessionKey []byte, out io.Writer) error {
-	// Set when an unprotected packet was seen and stepped over, so a message
-	// carrying ONLY unprotected packets reports the specific refusal rather than
-	// the generic "no encrypted-data packet".
-	var unprotected bool
+// Everything before that packet is stepped over by its framing, never opened,
+// and never a reason to refuse a report that can be read.
+func protectedData(ctx context.Context, rest []byte) ([]byte, error) {
+	var (
+		stream      = bytes.NewReader(rest)
+		unprotected bool
+	)
 
-	// The decrypt-and-copy result, captured when the walk settles on the
-	// protected packet — it is the answer, not a verdict about the stream, so it
-	// rides out through the Settled arm rather than a Stop the framework would
-	// treat as damage.
-	var settledErr error
-
-	// unprotectedOr reports the same refusal both non-settling non-damaged endings
-	// share: the specific "no integrity protection" if one was seen, else the
-	// generic reason the caller passes.
-	unprotectedOr := func(generic error) error {
-		if unprotected {
-			return ErrUnprotected
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 
-		return generic
+		from := rest[len(rest)-stream.Len():]
+
+		pkt, err := packet.NewOpaqueReader(stream).Next()
+
+		switch {
+		// The legacy packet carries no modification detection, the EFAIL shape.
+		case unprotected && err != nil:
+			return nil, ErrUnprotected
+		case errors.Is(err, io.EOF):
+			return nil, fmt.Errorf("%w: no encrypted-data packet after the session key", ErrMalformedMessage)
+		case err != nil:
+			return nil, fmt.Errorf("%w: no encrypted-data packet after the session key: %w", ErrMalformedMessage, err)
+		}
+
+		switch pkt.Tag {
+		case tagSED:
+			unprotected = true
+		case tagSEIPD:
+			// One in a version go-crypto doesn't know is junk like any other.
+			if _, err := packet.Read(bytes.NewReader(from)); err == nil {
+				return from, nil
+			}
+		}
+	}
+}
+
+// decryptBody opens the integrity-protected packet data begins with, using the
+// recovered session key, and writes the literal data out.
+func decryptBody(
+	ctx context.Context, data []byte, cipher packet.CipherFunction, sessionKey []byte, out io.Writer,
+) error {
+	pkt, err := packet.Read(bytes.NewReader(data))
+	if err != nil {
+		return fmt.Errorf("%w: reading the encrypted data: %w", ErrMalformedMessage, err)
 	}
 
-	// Unbounded, like eachSessionKey's scan over the same outer stream. The
-	// bytes are already capped by maxMessage and are not decompressed here, so
-	// there is no attacker-cost asymmetry a step bound would defend — and a bound
-	// here let a stranger prepend enough inert unprotected packets to carry the
-	// genuine encrypted-data packet past it, ending the walk Bounded with the
-	// unprotected flag set and a decryptable report refused as ErrUnprotected.
-	// maxPacketsInspected still bounds copyLiteral, where a compressed packet can
-	// expand to millions and the asymmetry is real.
-	return packetwalk.Walk(newGCSource(bytes.NewReader(rest)),
-		packetwalk.Limits{},
-		func(pkt packet.Packet, _ packetwalk.Tally) packetwalk.Step[packet.Packet] {
-			se, ok := pkt.(*packet.SymmetricallyEncrypted)
-			if !ok {
-				// A non-encrypted packet before the data: stepped over, and
-				// gcSource drains its body so the reader does not desync.
-				return packetwalk.Skip[packet.Packet]()
-			}
+	encrypted, ok := pkt.(*packet.SymmetricallyEncrypted)
+	if !ok || !encrypted.IntegrityProtected {
+		return ErrUnprotected
+	}
 
-			// Refuse the legacy Symmetrically Encrypted Data packet — no
-			// modification detection at all, the EFAIL shape — but NOTE and step
-			// over it rather than return on it. The guard governs this packet,
-			// which is never decrypted, and says nothing about the packets after
-			// it: returning here let anyone prepend one junk SED packet to make a
-			// genuine protected report undecryptable. gcSource drains it.
-			if !se.IntegrityProtected {
-				unprotected = true
+	body, err := encrypted.Decrypt(cipher, sessionKey)
+	if err != nil {
+		return fmt.Errorf("decrypting the message body: %w", err)
+	}
 
-				return packetwalk.Skip[packet.Packet]()
-			}
-
-			// The protected packet: decrypt and copy, capturing the result to
-			// hand back through Settled.
-			body, err := se.Decrypt(cipher, sessionKey)
-			if err != nil {
-				settledErr = fmt.Errorf("decrypting the message body: %w", err)
-
-				return packetwalk.Settle[packet.Packet]()
-			}
-
-			settledErr = copyAuthenticated(body, out)
-
-			return packetwalk.Settle[packet.Packet]()
-		},
-		packetwalk.Outcomes[error]{
-			// The protected packet was found; the decrypt/copy result is the
-			// answer.
-			Settled: func() error { return settledErr },
-
-			// Ran out with no encrypted data — or only unprotected data.
-			Exhausted: func() error {
-				return unprotectedOr(fmt.Errorf(
-					"%w: no encrypted-data packet after the session key", ErrMalformedMessage))
-			},
-
-			// A source error before any encrypted data.
-			Damaged: func(err error) error {
-				return unprotectedOr(fmt.Errorf(
-					"%w: no encrypted-data packet after the session key: %w", ErrMalformedMessage, err))
-			},
-
-			// Unreachable: the walk is unbounded, so it ends by settling on the
-			// encrypted data, exhausting the stream, or damage — never a step
-			// bound. Kept explicit so a bound reintroduced above crashes here
-			// rather than silently refusing a message.
-			Bounded: packetwalk.Unreachable[error](),
-		})
+	return copyAuthenticated(ctx, body, out)
 }
 
 // drainPacket consumes a packet's body so the reader can advance past it.
@@ -423,8 +392,7 @@ func decryptBody(rest []byte, cipher packet.CipherFunction, sessionKey []byte, o
 // SymmetricallyEncrypted — as readers over the underlying stream, and its
 // Reader.Next cannot move past one whose body was never read. A non-streaming
 // packet has already been consumed by parsing, so its typed value carries no
-// reader and this is a no-op. Every skip in decryptBody routes through here so
-// the drain rule is stated once rather than per arm.
+// reader and this is a no-op.
 func drainPacket(p packet.Packet) error {
 	var body io.Reader
 
@@ -453,10 +421,10 @@ func drainPacket(p packet.Packet) error {
 // acted on.
 //
 // So the plaintext is buffered until Close succeeds, up to maxPlaintext.
-func copyAuthenticated(body io.ReadCloser, out io.Writer) error {
+func copyAuthenticated(ctx context.Context, body io.ReadCloser, out io.Writer) error {
 	var buf bytes.Buffer
 
-	if copyErr := copyLiteral(body, &buf); copyErr != nil {
+	if copyErr := copyLiteral(ctx, body, &buf); copyErr != nil {
 		// Deliberately not closed. go-crypto's Close verifies the modification
 		// detection code by draining to EOF (seMDCReader.Close, "we need to
 		// read to the end"), so on a message already refused it decrypts and
@@ -540,7 +508,9 @@ const maxPacketsInspected = 64
 // reader and never return, abandoning everything after it, so an empty
 // compressed packet in front of the real literal data made the report
 // unreadable. Exhausting a nested source now pops to its parent by construction.
-func copyLiteral(body io.Reader, out io.Writer) error {
+func copyLiteral(ctx context.Context, body io.Reader, out io.Writer) error {
+	spent := &allowance{ctx: ctx, overhead: maxOverhead}
+
 	// Total descents, not the live stack depth: a message with several sibling
 	// compressed packets is as expensive to walk as one nested that deep, so the
 	// bound counts every descent. Held here rather than taken from the walk's
@@ -548,7 +518,7 @@ func copyLiteral(body io.Reader, out io.Writer) error {
 	// preserved.
 	descents := 0
 
-	return packetwalk.Walk(newGCSource(body), packetwalk.Limits{Steps: maxPacketsInspected},
+	err := packetwalk.Walk(newGCSource(spent.meter(body)), packetwalk.Limits{Steps: maxPacketsInspected},
 		func(pkt packet.Packet, _ packetwalk.Tally) packetwalk.Step[packet.Packet] {
 			switch typed := pkt.(type) {
 			case *packet.Compressed:
@@ -559,7 +529,11 @@ func copyLiteral(body io.Reader, out io.Writer) error {
 						ErrMalformedMessage, maxCompressionDepth))
 				}
 
-				return packetwalk.Descend[packet.Packet](newGCSource(typed.Body))
+				// Replaced in the packet too, so that draining it is metered.
+				inner := spent.meter(typed.Body)
+				typed.Body = inner
+
+				return packetwalk.Descend[packet.Packet](newGCSource(inner))
 			case *packet.LiteralData:
 				if err := copyBounded(out, typed.Body); err != nil {
 					return packetwalk.Stop[packet.Packet](err)
@@ -593,6 +567,13 @@ func copyLiteral(body io.Reader, out io.Writer) error {
 					ErrMalformedMessage, maxPacketsInspected)
 			},
 		})
+
+	// go-crypto drops some read errors, so the refusal is taken from its source.
+	if err != nil && spent.err != nil {
+		return spent.err
+	}
+
+	return err
 }
 
 // copyBounded writes a literal packet's body to out, refusing more than
@@ -612,6 +593,64 @@ func copyBounded(out io.Writer, body io.Reader) error {
 	return nil
 }
 
+// maxOverhead bounds the octets read inside the encrypted data that are not the
+// report itself, over every level of compression together.
+//
+// It counts octets below go-crypto's reader, which doesn't return every packet
+// it reads. A sender needs a few hundred.
+const maxOverhead = 1 << 20
+
+// allowance is what one message may still make this read.
+type allowance struct {
+	ctx      context.Context //nolint:containedctx // Read has nowhere else to take it from.
+	overhead int64
+
+	// err is why reading was refused, kept because go-crypto can drop it.
+	err error
+}
+
+func (a *allowance) meter(r io.Reader) *meter {
+	return &meter{from: r, spent: a, remaining: maxMessage}
+}
+
+// meter charges what is read at one level of compression to the allowance.
+type meter struct {
+	from  io.Reader
+	spent *allowance
+
+	// inBody is set while a compressed or literal body is being read. The level
+	// below, or maxPlaintext, accounts for those octets.
+	inBody bool
+
+	// remaining bounds the whole level, bodies included.
+	remaining int64
+}
+
+func (m *meter) Read(p []byte) (int, error) {
+	if m.spent.err == nil {
+		m.spent.err = m.spent.ctx.Err()
+	}
+
+	if m.spent.err != nil {
+		return 0, m.spent.err
+	}
+
+	n, err := m.from.Read(p)
+	m.remaining -= int64(n)
+
+	if !m.inBody {
+		m.spent.overhead -= int64(n)
+	}
+
+	if m.remaining < 0 || m.spent.overhead < 0 {
+		m.spent.err = fmt.Errorf("%w: the message holds too much data that is not the report", ErrTooLarge)
+
+		return 0, m.spent.err
+	}
+
+	return n, err
+}
+
 // gcSource is a [packetwalk.Source] over a go-crypto packet reader.
 //
 // It drains the previous packet's body before reading the next, because
@@ -623,11 +662,12 @@ func copyBounded(out io.Writer, body io.Reader) error {
 // child source, so draining it here afterwards is a harmless no-op.
 type gcSource struct {
 	reader *packet.Reader
+	level  *meter
 	prev   packet.Packet
 }
 
-func newGCSource(r io.Reader) *gcSource {
-	return &gcSource{reader: packet.NewReader(r)}
+func newGCSource(level *meter) *gcSource {
+	return &gcSource{reader: packet.NewReader(level), level: level}
 }
 
 // Next drains the previous packet, then returns the next — io.EOF at a clean end,
@@ -640,12 +680,19 @@ func (s *gcSource) Next() (packet.Packet, error) {
 		s.prev = nil
 	}
 
+	s.level.inBody = false
+
 	p, err := s.reader.Next()
 	if err != nil {
 		return nil, err
 	}
 
 	s.prev = p
+
+	switch p.(type) {
+	case *packet.Compressed, *packet.LiteralData:
+		s.level.inBody = true
+	}
 
 	return p, nil
 }

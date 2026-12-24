@@ -2,6 +2,7 @@ package openpgp
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"strings"
@@ -44,7 +45,7 @@ func TestCopyLiteralRefusesDeeplyNestedCompression(t *testing.T) {
 
 			var out bytes.Buffer
 
-			err := copyLiteral(bytes.NewReader(nestedCompressed(t, tc.depth, plaintext)), &out)
+			err := copyLiteral(t.Context(), bytes.NewReader(nestedCompressed(t, tc.depth, plaintext)), &out)
 
 			if tc.wantErr {
 				if !errors.Is(err, ErrMalformedMessage) {
@@ -164,8 +165,8 @@ func TestCopyLiteralBoundsPacketBreadth(t *testing.T) {
 	// than consuming itself, so they reach the walk and are skipped there.
 	//
 	// Marker packets do not work for this — go-crypto absorbs those internally,
-	// so two hundred thousand of them never reach copyLiteral at all and cost
-	// almost nothing. Worth recording, because the finding described the
+	// so two hundred thousand of them never reach copyLiteral at all, and
+	// maxOverhead is what bounds them. Worth recording, because the finding described the
 	// mechanism in terms of "any packet that is neither compressed nor
 	// literal", and that is not the whole story.
 	var inner bytes.Buffer
@@ -191,7 +192,7 @@ func TestCopyLiteralBoundsPacketBreadth(t *testing.T) {
 	t.Logf("%d filler packets, %d octets uncompressed, compress to %d octets",
 		filler, inner.Len(), buf.Len())
 
-	err = copyLiteral(bytes.NewReader(buf.Bytes()), io.Discard)
+	err = copyLiteral(t.Context(), bytes.NewReader(buf.Bytes()), io.Discard)
 	if err == nil {
 		t.Fatal("a message carrying no literal data was accepted")
 	}
@@ -340,12 +341,22 @@ func TestCopyLiteralKeepsWalkingPastAnEmptyCompressedPacket(t *testing.T) {
 	body := append(empty.Bytes(), nestedCompressed(t, 0, plaintext)...)
 
 	var out bytes.Buffer
-	if err := copyLiteral(bytes.NewReader(body), &out); err != nil {
+	if err := copyLiteral(t.Context(), bytes.NewReader(body), &out); err != nil {
 		t.Fatalf("literal data behind an empty compressed packet was abandoned: %v.\n"+
 			"Descending into one packet must not discard the packets after it", err)
 	}
 
 	if out.String() != plaintext {
 		t.Errorf("plaintext = %q, want %q", out.String(), plaintext)
+	}
+}
+
+func TestCopyLiteralStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	err := copyLiteral(ctx, bytes.NewReader(nestedCompressed(t, 1, "report")), io.Discard)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("error = %v, want context.Canceled", err)
 	}
 }

@@ -149,8 +149,13 @@ func Decrypt(
 	// derivation ceiling, so this is not a decrypt-per-packet amplification.
 	var bodyErr error
 
+	data, err := protectedData(ctx, rest)
+	if err != nil {
+		return err
+	}
+
 	for _, c := range candidates {
-		bodyErr = decryptBody(rest, packet.CipherFunction(c.cipherID), c.sessionKey, out)
+		bodyErr = decryptBody(ctx, data, packet.CipherFunction(c.cipherID), c.sessionKey, out)
 		if bodyErr == nil {
 			return nil
 		}
