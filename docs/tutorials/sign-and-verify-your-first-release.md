@@ -18,8 +18,10 @@ copied. When you move to production, swap it for AWS KMS as described in
 
 ## What you need before you start
 
-- **Go 1.27.2 or newer**, if you install from source. That version is the
-  module's `go` directive, and an older toolchain will refuse to build.
+- **Go**, if you install from source. The version it needs is on the `go` line
+  of [`go.mod`](https://gitlab.com/phpboyscout/sigillum/-/blob/main/go.mod).
+  Go 1.21 and later download that version themselves unless you've set
+  `GOTOOLCHAIN` to stop it.
 - **`gpg`**, to verify the signature with an implementation that is not
   sigillum. Any GnuPG 2.2 or later will do.
 - A scratch directory you do not mind filling with key material.

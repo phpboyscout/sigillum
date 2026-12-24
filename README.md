@@ -197,8 +197,8 @@ Serve the site locally with `just docs-serve`.
 
 ## Prerequisites
 
-- **Go 1.27.2** or newer, to build and install from source. That is the
-  module's `go` directive.
+- **Go**, at the version on the `go` line of [`go.mod`](go.mod) or newer, to
+  build and install from source. Go 1.21 and later download it themselves.
 
 The following are only needed for **development** (each is invoked by a `just`
 recipe): [`just`](https://github.com/casey/just),
