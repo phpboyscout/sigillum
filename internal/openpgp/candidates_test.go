@@ -972,29 +972,21 @@ func pkeskWith(t *testing.T, keyID [8]byte, point, wrapped []byte) []byte {
 // Nothing is retained now. The walk streams, so the live heap is the message
 // and its read buffer and does not grow with the packet count.
 //
-// LIVE heap, not cumulative allocation, and the distinction is the whole
-// measurement. Attempting each packet churns transient buffers — the KDF and
-// the key unwrap — which is work bounded by the message size and collected as
-// it goes. Cumulative allocation therefore still scales with the packet count
-// and always did; what mattered was what is held at once. An earlier version of
-// this test measured the churn, read 6.8x, and was defeated by both the race
-// detector and coverage instrumentation because it was measuring the wrong
-// thing in the first place.
+// The heap is read inside the walk, after a collection. The genuine packet comes
+// last and has an ephemeral point of its own, so deriving its secret is the
+// moment when everything the walk retains is still held. Read after Decrypt
+// returns, the figure is mostly garbage and depends on when the collector ran.
 func TestDecryptDoesNotLetAMessageChooseItsOwnMemory(t *testing.T) {
-	// Deliberately NOT parallel. HeapAlloc is process-global, so running beside
-	// other allocating tests measures them too: in isolation this reads 2.3x
-	// and inside the parallel suite it read 6.4x, which is the neighbours
-	// rather than the walk. Go completes every non-parallel top-level test
-	// before the parallel ones resume, which is what makes the reading mean
-	// something.
+	// Not parallel: HeapAlloc covers the whole process, so other tests' memory
+	// would be counted too.
 	const packets = 200_000
 
 	der, deriver := testCertificate(t)
 
+	leading := firstPacket(t, encryptTo(t, der, "somebody else's session key", false))
 	genuine := encryptTo(t, der, "a report behind a great many packets", false)
-	leading := firstPacket(t, genuine)
 
-	var message []byte
+	message := make([]byte, 0, packets*len(leading)+len(genuine))
 
 	for i := range packets {
 		forged := append([]byte(nil), leading...)
@@ -1010,31 +1002,55 @@ func TestDecryptDoesNotLetAMessageChooseItsOwnMemory(t *testing.T) {
 		t.Fatalf("ReadRecipient: %v", err)
 	}
 
-	var before, after runtime.MemStats
-
-	runtime.GC()
-	runtime.ReadMemStats(&before)
+	before := liveHeap()
+	weighing := &weighingDeriver{SecretDeriver: deriver}
 
 	var got bytes.Buffer
-	if err := openpgp.Decrypt(t.Context(), deriver, recipient, bytes.NewReader(message), &got); err != nil {
+	if err := openpgp.Decrypt(t.Context(), weighing, recipient, bytes.NewReader(message), &got); err != nil {
 		t.Fatalf("a report behind %d packets was not recovered: %v", packets, err)
 	}
 
-	runtime.ReadMemStats(&after)
 	runtime.KeepAlive(message)
 
-	// Both are uint64 and the difference can be negative if the collector ran,
-	// so the widening is done on the values rather than the result.
-	live := float64(after.HeapAlloc) - float64(before.HeapAlloc)
-
-	// Three times the message is loose enough to survive the read buffer's
-	// growth and any instrumentation, and tight enough to fail the moment a
-	// per-packet structure is retained again: 200,000 of anything is far more
-	// than 24 MiB.
-	if ratio := live / float64(len(message)); ratio > 3 {
-		t.Errorf("decrypting a %d MiB message left %.0f MiB live, %.1fx its size — something is "+
-			"retained per packet", len(message)>>20, live/(1<<20), ratio)
+	if weighing.calls != 2 {
+		t.Fatalf("the key service was called %d times, want 2: the heap was not read at the end of the walk",
+			weighing.calls)
 	}
+
+	held := weighing.live - before
+	t.Logf("held %.1f MiB for a %.1f MiB message", held/(1<<20), float64(len(message))/(1<<20))
+
+	if ratio := held / float64(len(message)); ratio > maxHeldRatio {
+		t.Errorf("walking a %d MiB message held %.0f MiB, %.1fx its size: something is retained per packet",
+			len(message)>>20, held/(1<<20), ratio)
+	}
+}
+
+// maxHeldRatio allows for the one copy of the message, and little else.
+const maxHeldRatio = 1.2
+
+// weighingDeriver records the live heap at its latest call.
+type weighingDeriver struct {
+	openpgp.SecretDeriver
+
+	calls int
+	live  float64
+}
+
+func (d *weighingDeriver) DeriveSharedSecret(ctx context.Context, peerPoint []byte) ([]byte, error) {
+	d.calls++
+	d.live = liveHeap()
+
+	return d.SecretDeriver.DeriveSharedSecret(ctx, peerPoint)
+}
+
+func liveHeap() float64 {
+	var stats runtime.MemStats
+
+	runtime.GC()
+	runtime.ReadMemStats(&stats)
+
+	return float64(stats.HeapAlloc)
 }
 
 // TestDecryptNamesEachOtherRecipientOnce covers the error that tells an
