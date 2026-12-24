@@ -399,7 +399,7 @@ the flags and refusals below are
 | `--epoch` | 1, or the previous epoch plus one | The manifest's epoch, at least 1. Without `--previous` only 1 is accepted. With it, a value past the next epoch needs `--allow-epoch-gap`, and one at or below the previous epoch is refused. |
 | `--allow-epoch-gap` | `false` | Accept an `--epoch` that skips past the previous manifest's next epoch. |
 | `--add` | *(none)* | Armored OpenPGP public key file of a release key to trust: one public key, in one armored block. Repeatable. The fingerprint is read from the key, and the key is re-armored before it is published. A file holding private key material is refused. |
-| `--revoke` | *(none)* | 40-hex fingerprint of a release key to stop trusting, optionally `@<RFC 3339>` for when it stopped being trustworthy. `since` defaults to the time of the run. Repeatable. |
+| `--revoke` | *(none)* | 40-hex fingerprint of a release key to stop trusting, optionally `@<RFC 3339>` for when it stopped being trustworthy. The date is a record only: every release the key signed is refused. `since` defaults to the time of the run. Repeatable. |
 | `--allow-unknown-key` | `false` | Accept a `--revoke` that matches no `--anchor` key and no key the previous manifest added. |
 | `--previous` | *(none)* | The latest published `rotate-keys.json`. Its `.minisig` must sit beside it. Required above epoch 1. |
 | `--previous-authority` | *(the signer's key)* | The minisign public key (`RW…`) that signed `--previous`, when the authority has been replaced. |

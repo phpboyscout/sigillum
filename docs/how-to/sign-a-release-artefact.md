@@ -138,6 +138,10 @@ A script that checks the exit status rejects the release. So publish the new key
 first, and tell people who verify with gpg to import both keys before you ship a
 file signed twice.
 
+When the overlap ends, stop signing with the old key but
+[don't revoke it](publish-a-wkd-tree.md#per-rotation-re-deploy). That would break
+the releases it signed.
+
 The [`go/signing-openpgp/verify`](https://gitlab.com/phpboyscout/go/signing-openpgp)
 library, which our tools use to update themselves, skips a signature from a key
 it doesn't know. Either key is enough there.
