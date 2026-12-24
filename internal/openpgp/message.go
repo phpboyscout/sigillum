@@ -545,6 +545,10 @@ func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 				}
 
 				return packetwalk.Settle[packet.Packet]()
+			case *packet.OnePassSignature, *packet.Signature:
+				spent.signed = true
+
+				return packetwalk.Skip[packet.Packet]()
 			default:
 				// A marker, or anything else that is neither: stepped over. The
 				// gcSource drains its body before the next read, so a streaming
@@ -628,6 +632,9 @@ type allowance struct {
 
 	// err is why reading was refused, kept because go-crypto can drop it.
 	err error
+
+	// signed records that the current candidate's body carries a signature.
+	signed bool
 }
 
 func newAllowance(ctx context.Context) *allowance {
@@ -635,7 +642,7 @@ func newAllowance(ctx context.Context) *allowance {
 }
 
 func (a *allowance) nextCandidate() {
-	a.overhead, a.err = maxOverhead, nil
+	a.overhead, a.err, a.signed = maxOverhead, nil, false
 }
 
 func (a *allowance) exhausted() bool { return a.work < 0 || a.ctx.Err() != nil }

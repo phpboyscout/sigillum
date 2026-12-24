@@ -120,7 +120,9 @@ func RunDecrypt(ctx context.Context, p *props.Props, opts *DecryptOptions, args 
 	// to reject something we already knew was not ours.
 	deriver := &lazyDeriver{service: service, keyID: opts.Key, log: p.GetLogger()}
 
-	if err := openpgp.Decrypt(ctx, deriver, recipient, message, out.Writer); err != nil {
+	if err := openpgp.Decrypt(ctx, deriver, recipient, message, out.Writer,
+		openpgp.OnUnverifiedSignature(func() { warnUnverified(p.GetLogger()) }),
+	); err != nil {
 		return err
 	}
 
@@ -171,6 +173,11 @@ func reportNotes(log warner, findings openpgp.Findings) {
 	for _, note := range findings {
 		log.Warn("the certificate carries something worth checking", "note", note)
 	}
+}
+
+func warnUnverified(log warner) {
+	log.Warn("the message is signed, and decrypt does not check signatures: " +
+		"don't take the sender's name as proof of who wrote it")
 }
 
 // lazyDeriver defers wiring the key service until a secret is actually needed.

@@ -113,6 +113,19 @@ func ReadRecipient(r io.Reader) (Recipient, Findings, error) {
 	return certificate.Parse(raw, certificate.AllowWithdrawn())
 }
 
+// Option adjusts a [Decrypt] call.
+type Option func(*options)
+
+type options struct {
+	onSignature func()
+}
+
+// OnUnverifiedSignature calls notify when the decrypted message carries a
+// signature. [Decrypt] never checks one, so the caller must say so.
+func OnUnverifiedSignature(notify func()) Option {
+	return func(o *options) { o.onSignature = notify }
+}
+
 // Decrypt recovers the plaintext of a message addressed to recipient.
 //
 // The only secret operation is the deriver's: everything else — the KDF, the
@@ -124,9 +137,15 @@ func Decrypt(
 	recipient Recipient,
 	message io.Reader,
 	out io.Writer,
+	opts ...Option,
 ) error {
 	if deriver == nil {
 		return fmt.Errorf("%w: no key service supplied", encryption.ErrMalformed)
+	}
+
+	set := options{onSignature: func() {}}
+	for _, opt := range opts {
+		opt(&set)
 	}
 
 	raw, err := readMessage(message)
@@ -139,6 +158,21 @@ func Decrypt(
 		return err
 	}
 
+	signed, err := openBody(ctx, candidates, rest, out)
+	if err != nil {
+		return err
+	}
+
+	if signed {
+		set.onSignature()
+	}
+
+	return nil
+}
+
+// openBody writes out the message body with the first session key that opens it,
+// and reports whether the body carried a signature.
+func openBody(ctx context.Context, candidates []sessionCandidate, rest []byte, out io.Writer) (bool, error) {
 	// A candidate is only the answer once it opens the encrypted body. Unwrapping
 	// proved the PKESK internally valid, not that its key belongs to this message
 	// — a decoy anyone can mint unwraps to a key the body's integrity check
@@ -150,7 +184,7 @@ func Decrypt(
 
 	data, err := protectedData(ctx, rest)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	spent := newAllowance(ctx)
@@ -162,7 +196,7 @@ func Decrypt(
 		}
 	}
 
-	return bodyErr
+	return spent.signed, bodyErr
 }
 
 // recoverSessionKey attempts the candidates in order and returns the first that

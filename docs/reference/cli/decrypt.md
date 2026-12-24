@@ -183,8 +183,9 @@ the tool has no standing to decide about:
 | `certificate carries a revocation this cannot evaluate` | The certificate holds a revocation-shaped signature of a version or algorithm this build cannot verify | Check out of band whether the key was withdrawn before relying on it |
 | `certificate did not parse to its end` | The certificate stopped parsing before its input ran out; what was read is intact and usable | Re-fetch it. A later subkey may supersede the one used |
 | `a later encryption subkey was refused, so this is not the newest one` | A newer encryption subkey exists but could not be used: its binding did not verify, it was buried under too many signatures, or its own parameters were rejected. The subkey actually used is an earlier, valid one | Re-fetch the certificate. If the newer subkey is genuine, the holder has rotated and this run used the key they have stopped using |
+| `the message is signed, and decrypt does not check signatures` | The sender signed the report. sigillum has not checked the signature, so it says nothing about who wrote it | Confirm the sender another way before relying on who they say they are |
 
-None of them refuses the certificate on purpose. A revocation-shaped packet costs
+None of the certificate warnings refuses it, on purpose. A revocation-shaped packet costs
 nothing to append to a published certificate and nothing verifies it before it
 is counted, so honouring one that cannot be checked would let any stranger
 retire a security contact's encryption key.
