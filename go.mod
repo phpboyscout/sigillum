@@ -21,12 +21,12 @@ require (
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
 	gitlab.com/phpboyscout/go/errors v0.4.1
 	gitlab.com/phpboyscout/go/forge-gitlab v0.33.11
-	gitlab.com/phpboyscout/go/signing v0.16.7
+	gitlab.com/phpboyscout/go/signing v0.16.8
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.11
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.3
-	gitlab.com/phpboyscout/go/signing-openpgp v0.2.0
+	gitlab.com/phpboyscout/go/signing-openpgp v0.2.1
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
-	gitlab.com/phpboyscout/go/signing-trust v0.2.3
+	gitlab.com/phpboyscout/go/signing-trust v0.3.0
 )
 
 require (
