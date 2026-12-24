@@ -14,7 +14,6 @@ import (
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
-	"gitlab.com/phpboyscout/go/signing/keyfile"
 
 	"gitlab.com/phpboyscout/sigillum/internal/rotate"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
@@ -50,7 +49,7 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 		return err //nolint:wrapcheck // the library names the rule the manifest breaks
 	}
 
-	if err := writeOutputs(manifestPath, manifest, signaturePath, signature, opts.Force); err != nil {
+	if err := signcmd.WriteSigned("manifest", manifestPath, manifest, signaturePath, signature, opts.Force); err != nil {
 		return err
 	}
 
@@ -58,51 +57,6 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 		"backend", backendID, "key_id", opts.KeyID, "epoch", m.Epoch, "manifest", manifestPath)
 
 	return report(cmd.OutOrStdout(), m, carried, authority.Encode(), manifestPath, signaturePath)
-}
-
-// publicPerm is the mode of both outputs: they are published as release assets.
-const publicPerm = 0o644
-
-// writeOutputs never leaves a manifest without the signature written with it.
-// Under force, a failed signature write puts the earlier manifest back.
-func writeOutputs(manifestPath string, manifest []byte, signaturePath string, signature []byte, force bool) error {
-	if !force {
-		for _, path := range []string{manifestPath, signaturePath} {
-			if _, err := os.Lstat(path); err == nil {
-				return errors.Wrapf(signcmd.ErrKeyFileExists, "%q (pass --force to overwrite)", path)
-			}
-		}
-	}
-
-	earlier, readErr := os.ReadFile(manifestPath) //nolint:gosec // the operator's output path
-	hadEarlier := readErr == nil
-
-	if err := keyfile.Write(manifestPath, manifest, publicPerm, force); err != nil {
-		return errors.Wrapf(err, "writing %s", manifestPath)
-	}
-
-	if err := keyfile.Write(signaturePath, signature, publicPerm, force); err != nil {
-		return errors.Wrapf(undoManifest(manifestPath, earlier, hadEarlier), "writing %s: %v", signaturePath, err)
-	}
-
-	return nil
-}
-
-// undoManifest returns what happened to the manifest after its signature failed.
-func undoManifest(path string, earlier []byte, hadEarlier bool) error {
-	if hadEarlier {
-		if err := keyfile.Write(path, earlier, publicPerm, true); err != nil {
-			return errors.Newf("%s now holds the new manifest with the earlier signature, and restoring it failed: %v", path, err)
-		}
-
-		return errors.Newf("%s was restored to the earlier manifest", path)
-	}
-
-	if err := os.Remove(path); err != nil {
-		return errors.Newf("%s holds an unsigned manifest, and removing it failed: %v", path, err)
-	}
-
-	return errors.Newf("%s was removed", path)
 }
 
 func request(opts *RotateOptions, epochSet bool) (rotate.Request, error) {

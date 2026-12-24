@@ -1,4 +1,4 @@
-package rotate
+package signcmd
 
 import (
 	"os"
@@ -34,22 +34,22 @@ func cannotBeRemoved(t *testing.T) string {
 	return path
 }
 
-func TestUndoManifest_SaysWhenRemovingTheNewManifestFails(t *testing.T) {
+func TestUndoDocument_SaysWhenRemovingTheNewManifestFails(t *testing.T) {
 	t.Parallel()
 
 	path := cannotBeRemoved(t)
 
-	err := undoManifest(path, nil, false)
+	err := undoDocument("manifest", path, nil, false)
 	assert.Contains(t, err.Error(), path+" holds an unsigned manifest, and removing it failed")
 	assert.FileExists(t, filepath.Join(path, "held"), "a failed undo removed more than the manifest")
 }
 
-func TestUndoManifest_SaysWhenRestoringTheEarlierManifestFails(t *testing.T) {
+func TestUndoDocument_SaysWhenRestoringTheEarlierManifestFails(t *testing.T) {
 	t.Parallel()
 
 	path := tooLongToReplace(t, "new")
 
-	err := undoManifest(path, []byte("earlier"), true)
+	err := undoDocument("manifest", path, []byte("earlier"), true)
 	assert.Contains(t, err.Error(), path+" now holds the new manifest with the earlier signature, and restoring it failed")
 
 	got, err := os.ReadFile(path)
