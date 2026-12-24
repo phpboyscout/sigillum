@@ -45,7 +45,7 @@ func TestCopyLiteralRefusesDeeplyNestedCompression(t *testing.T) {
 
 			var out bytes.Buffer
 
-			err := copyLiteral(t.Context(), bytes.NewReader(nestedCompressed(t, tc.depth, plaintext)), &out)
+			err := copyLiteral(newAllowance(t.Context()), bytes.NewReader(nestedCompressed(t, tc.depth, plaintext)), &out)
 
 			if tc.wantErr {
 				if !errors.Is(err, ErrMalformedMessage) {
@@ -192,7 +192,7 @@ func TestCopyLiteralBoundsPacketBreadth(t *testing.T) {
 	t.Logf("%d filler packets, %d octets uncompressed, compress to %d octets",
 		filler, inner.Len(), buf.Len())
 
-	err = copyLiteral(t.Context(), bytes.NewReader(buf.Bytes()), io.Discard)
+	err = copyLiteral(newAllowance(t.Context()), bytes.NewReader(buf.Bytes()), io.Discard)
 	if err == nil {
 		t.Fatal("a message carrying no literal data was accepted")
 	}
@@ -341,7 +341,7 @@ func TestCopyLiteralKeepsWalkingPastAnEmptyCompressedPacket(t *testing.T) {
 	body := append(empty.Bytes(), nestedCompressed(t, 0, plaintext)...)
 
 	var out bytes.Buffer
-	if err := copyLiteral(t.Context(), bytes.NewReader(body), &out); err != nil {
+	if err := copyLiteral(newAllowance(t.Context()), bytes.NewReader(body), &out); err != nil {
 		t.Fatalf("literal data behind an empty compressed packet was abandoned: %v.\n"+
 			"Descending into one packet must not discard the packets after it", err)
 	}
@@ -355,8 +355,105 @@ func TestCopyLiteralStopsWhenCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	err := copyLiteral(ctx, bytes.NewReader(nestedCompressed(t, 1, "report")), io.Discard)
+	err := copyLiteral(newAllowance(ctx), bytes.NewReader(nestedCompressed(t, 1, "report")), io.Discard)
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("error = %v, want context.Canceled", err)
+	}
+}
+
+func TestDecryptBodyStopsAtTheWorkBound(t *testing.T) {
+	key := make([]byte, 32)
+
+	var data bytes.Buffer
+
+	w, err := packet.SerializeSymmetricallyEncrypted(
+		&data, packet.CipherAES256, false, packet.CipherSuite{}, key, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := w.Write(nestedCompressed(t, 1, "report")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, work := range map[string]int64{
+		"before reading": int64(data.Len()) - 1,
+		"while reading":  int64(data.Len()) + 1,
+	} {
+		t.Run(name, func(t *testing.T) {
+			spent := newAllowance(t.Context())
+			spent.work = work
+
+			err := decryptBody(spent, data.Bytes(), packet.CipherAES256, key, io.Discard)
+			if !errors.Is(err, errTooMuchWork) || !spent.exhausted() {
+				t.Errorf("error = %v, exhausted = %t; want the work bound", err, spent.exhausted())
+			}
+		})
+	}
+}
+
+func TestDecryptBodyMaySpendAllItsWork(t *testing.T) {
+	key := make([]byte, 32)
+
+	var data bytes.Buffer
+
+	w, err := packet.SerializeSymmetricallyEncrypted(
+		&data, packet.CipherAES256, false, packet.CipherSuite{}, key, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := w.Write(nestedCompressed(t, 1, "report")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	open := func(work int64) (*allowance, error) {
+		spent := newAllowance(t.Context())
+		spent.work = work
+
+		return spent, decryptBody(spent, data.Bytes(), packet.CipherAES256, key, io.Discard)
+	}
+
+	spent, err := open(maxWork)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	spent, err = open(maxWork - spent.work)
+	if err != nil || spent.work != 0 || spent.exhausted() {
+		t.Errorf("error = %v, work left = %d, exhausted = %t; want a read that spends all of it",
+			err, spent.work, spent.exhausted())
+	}
+}
+
+func TestDecryptBodyMaySpendAllItsWorkOnClosing(t *testing.T) {
+	key := make([]byte, 32)
+
+	var data bytes.Buffer
+
+	w, err := packet.SerializeSymmetricallyEncrypted(
+		&data, packet.CipherAES256, false, packet.CipherSuite{}, key, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	spent := newAllowance(t.Context())
+	spent.work = int64(data.Len())
+
+	err = decryptBody(spent, data.Bytes(), packet.CipherAES256, key, io.Discard)
+	if !errors.Is(err, ErrMalformedMessage) || errors.Is(err, errTooMuchWork) {
+		t.Errorf("error = %v, want the empty body refused as malformed", err)
 	}
 }

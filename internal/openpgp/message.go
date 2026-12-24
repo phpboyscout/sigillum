@@ -366,8 +366,10 @@ func protectedData(ctx context.Context, rest []byte) ([]byte, error) {
 // decryptBody opens the integrity-protected packet data begins with, using the
 // recovered session key, and writes the literal data out.
 func decryptBody(
-	ctx context.Context, data []byte, cipher packet.CipherFunction, sessionKey []byte, out io.Writer,
+	spent *allowance, data []byte, cipher packet.CipherFunction, sessionKey []byte, out io.Writer,
 ) error {
+	spent.nextCandidate()
+
 	pkt, err := packet.Read(bytes.NewReader(data))
 	if err != nil {
 		return fmt.Errorf("%w: reading the encrypted data: %w", ErrMalformedMessage, err)
@@ -383,7 +385,12 @@ func decryptBody(
 		return fmt.Errorf("decrypting the message body: %w", err)
 	}
 
-	return copyAuthenticated(ctx, body, out)
+	// Closing the body reads all of it, whatever was made of its start.
+	if spent.work -= int64(len(data)); spent.work < 0 {
+		return errTooMuchWork
+	}
+
+	return copyAuthenticated(spent, body, out)
 }
 
 // drainPacket consumes a packet's body so the reader can advance past it.
@@ -421,10 +428,10 @@ func drainPacket(p packet.Packet) error {
 // acted on.
 //
 // So the plaintext is buffered until Close succeeds, up to maxPlaintext.
-func copyAuthenticated(ctx context.Context, body io.ReadCloser, out io.Writer) error {
+func copyAuthenticated(spent *allowance, body io.ReadCloser, out io.Writer) error {
 	var buf bytes.Buffer
 
-	if copyErr := copyLiteral(ctx, body, &buf); copyErr != nil {
+	if copyErr := copyLiteral(spent, body, &buf); copyErr != nil {
 		// Deliberately not closed. go-crypto's Close verifies the modification
 		// detection code by draining to EOF (seMDCReader.Close, "we need to
 		// read to the end"), so on a message already refused it decrypts and
@@ -452,7 +459,7 @@ func copyAuthenticated(ctx context.Context, body io.ReadCloser, out io.Writer) e
 	}
 
 	if _, err := io.Copy(out, &buf); err != nil {
-		return fmt.Errorf("writing plaintext: %w", err)
+		return fmt.Errorf("%w: %w", errOutput, err)
 	}
 
 	return nil
@@ -508,9 +515,7 @@ const maxPacketsInspected = 64
 // reader and never return, abandoning everything after it, so an empty
 // compressed packet in front of the real literal data made the report
 // unreadable. Exhausting a nested source now pops to its parent by construction.
-func copyLiteral(ctx context.Context, body io.Reader, out io.Writer) error {
-	spent := &allowance{ctx: ctx, overhead: maxOverhead}
-
+func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 	// Total descents, not the live stack depth: a message with several sibling
 	// compressed packets is as expensive to walk as one nested that deep, so the
 	// bound counts every descent. Held here rather than taken from the walk's
@@ -583,7 +588,7 @@ func copyBounded(out io.Writer, body io.Reader) error {
 	// distinguishable from exceeding it.
 	written, err := io.Copy(out, io.LimitReader(body, maxPlaintext+1))
 	if err != nil {
-		return fmt.Errorf("writing plaintext: %w", err)
+		return fmt.Errorf("reading the report: %w", err)
 	}
 
 	if exceeds(written, maxPlaintext) {
@@ -600,14 +605,40 @@ func copyBounded(out io.Writer, body io.Reader) error {
 // it reads. A sender needs a few hundred.
 const maxOverhead = 1 << 20
 
+// maxWork bounds the octets read over every candidate together. It is four times
+// maxMessage, where the largest report accepted needs less than three.
+//
+// Work is bounded and not the number of candidates, because a wrong session key
+// fails at once and mustn't use up the turn of the right one.
+const maxWork = 4 * maxMessage
+
+// errOutput marks a failure of the caller's writer, which another candidate
+// can't put right.
+var errOutput = errors.New("writing plaintext")
+
+var errTooMuchWork = fmt.Errorf("%w: its session keys take too much work to try", ErrTooLarge)
+
 // allowance is what one message may still make this read.
 type allowance struct {
-	ctx      context.Context //nolint:containedctx // Read has nowhere else to take it from.
+	ctx  context.Context //nolint:containedctx // Read has nowhere else to take it from.
+	work int64
+
+	// overhead is what the current candidate has left of maxOverhead.
 	overhead int64
 
 	// err is why reading was refused, kept because go-crypto can drop it.
 	err error
 }
+
+func newAllowance(ctx context.Context) *allowance {
+	return &allowance{ctx: ctx, work: maxWork, overhead: maxOverhead}
+}
+
+func (a *allowance) nextCandidate() {
+	a.overhead, a.err = maxOverhead, nil
+}
+
+func (a *allowance) exhausted() bool { return a.work < 0 || a.ctx.Err() != nil }
 
 func (a *allowance) meter(r io.Reader) *meter {
 	return &meter{from: r, spent: a, remaining: maxMessage}
@@ -637,9 +668,16 @@ func (m *meter) Read(p []byte) (int, error) {
 
 	n, err := m.from.Read(p)
 	m.remaining -= int64(n)
+	m.spent.work -= int64(n)
 
 	if !m.inBody {
 		m.spent.overhead -= int64(n)
+	}
+
+	if m.spent.work < 0 {
+		m.spent.err = errTooMuchWork
+
+		return 0, m.spent.err
 	}
 
 	if m.remaining < 0 || m.spent.overhead < 0 {

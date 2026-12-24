@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"io"
 	"runtime"
 	"testing"
@@ -202,4 +203,54 @@ func TestDecryptRefusesCompressedDataThatHoldsNothing(t *testing.T) {
 	})
 
 	require.ErrorIs(t, open(t, t.Context(), der, deriver, append(head, body...), io.Discard), openpgp.ErrTooLarge)
+}
+
+// The report fails its integrity check, so every candidate is tried.
+func TestDecryptTriesEachSessionKeyOnce(t *testing.T) {
+	der, deriver := testCertificate(t)
+	head, body := composed(t, der, func(w io.Writer) {
+		compressed(t, w, func(w io.Writer) { literal(t, w, string(make([]byte, mib))) })
+	})
+	body[len(body)-1] ^= 1
+
+	var err error
+
+	once := allocated(func() { err = open(t, t.Context(), der, deriver, append(bytes.Clone(head), body...), io.Discard) })
+	require.ErrorIs(t, err, openpgp.ErrIntegrity)
+
+	repeated := append(bytes.Repeat(head, 20), body...)
+	again := allocated(func() { err = open(t, t.Context(), der, deriver, repeated, io.Discard) })
+	require.ErrorIs(t, err, openpgp.ErrIntegrity)
+	assert.Less(t, again, 3*once)
+}
+
+func TestDecryptWritesOnceWhenTheOutputFails(t *testing.T) {
+	der, deriver := testCertificate(t)
+	message := encryptTo(t, der, "hello report", false)
+	decoy, _ := composed(t, der, func(io.Writer) {})
+
+	var out fullOnce
+
+	err := open(t, t.Context(), der, deriver, bytes.Join([][]byte{leadingPacket(t, message), decoy, message}, nil), &out)
+	require.ErrorIs(t, err, errFull)
+	assert.Equal(t, "hello", out.String())
+}
+
+var errFull = errors.New("no space left on device")
+
+type fullOnce struct {
+	bytes.Buffer
+
+	failed bool
+}
+
+func (f *fullOnce) Write(p []byte) (int, error) {
+	if f.failed {
+		return f.Buffer.Write(p)
+	}
+
+	f.failed = true
+	n, _ := f.Buffer.Write(p[:5])
+
+	return n, errFull
 }

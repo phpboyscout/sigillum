@@ -145,8 +145,7 @@ func Decrypt(
 	// rejects — so each is tried against the body in turn and the first that
 	// authenticates wins. copyAuthenticated buffers the plaintext until the
 	// integrity check passes, so a rejected candidate writes nothing and the next
-	// is tried on an untouched out. The candidate count is bounded by the
-	// derivation ceiling, so this is not a decrypt-per-packet amplification.
+	// is tried on an untouched out. maxWork bounds what they may read between them.
 	var bodyErr error
 
 	data, err := protectedData(ctx, rest)
@@ -154,10 +153,12 @@ func Decrypt(
 		return err
 	}
 
+	spent := newAllowance(ctx)
+
 	for _, c := range candidates {
-		bodyErr = decryptBody(ctx, data, packet.CipherFunction(c.cipherID), c.sessionKey, out)
-		if bodyErr == nil {
-			return nil
+		bodyErr = decryptBody(spent, data, packet.CipherFunction(c.cipherID), []byte(c.sessionKey), out)
+		if bodyErr == nil || errors.Is(bodyErr, errOutput) || spent.exhausted() {
+			break
 		}
 	}
 
@@ -200,17 +201,16 @@ type attemptRun struct {
 	// this message's body: anyone with the public certificate can encrypt a
 	// random session key to it, so a decoy PKESK unwraps cleanly and yields a key
 	// that fails the body's integrity check. So every unwrap is kept and tried
-	// against the body in turn, and only the one that authenticates it wins. The
-	// count is bounded by the derivation ceiling, so this retains nothing a
-	// message can grow without paying for.
+	// against the body in turn, and only the one that authenticates it wins.
 	candidates []sessionCandidate
+	kept       map[sessionCandidate]struct{}
 }
 
 // sessionCandidate is one session key that unwrapped, with the cipher it names,
 // still to be proven against the encrypted body.
 type sessionCandidate struct {
 	cipherID   byte
-	sessionKey []byte
+	sessionKey string
 }
 
 // attempt tries one candidate, unless the ceiling refuses to pay for it.
@@ -230,12 +230,26 @@ func (r *attemptRun) attempt(pkesk encryption.PKESK, named bool) {
 
 	cipher, key, err := unwrap(r.ctx, r.billed, r.recipient, pkesk)
 	if err == nil {
-		r.candidates = append(r.candidates, sessionCandidate{cipherID: cipher, sessionKey: key})
+		r.keep(sessionCandidate{cipherID: cipher, sessionKey: string(key)})
 
 		return
 	}
 
 	r.namedFailure, r.otherFailure = recordFailure(named, err, r.namedFailure, r.otherFailure)
+}
+
+// keep records a session key to try against the body, once.
+func (r *attemptRun) keep(c sessionCandidate) {
+	if _, seen := r.kept[c]; seen {
+		return
+	}
+
+	if r.kept == nil {
+		r.kept = make(map[sessionCandidate]struct{})
+	}
+
+	r.kept[c] = struct{}{}
+	r.candidates = append(r.candidates, c)
 }
 
 // named tries every packet addressing this certificate, and records what the

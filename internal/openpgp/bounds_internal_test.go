@@ -19,7 +19,7 @@ func TestMeterAllowsExactlyItsLimits(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			read := func(left int64) error {
-				m := (&allowance{ctx: t.Context(), overhead: maxOverhead}).meter(bytes.NewReader(make([]byte, octets)))
+				m := newAllowance(t.Context()).meter(bytes.NewReader(make([]byte, octets)))
 				limit(m, left)
 
 				_, err := io.ReadAll(m)
@@ -46,7 +46,7 @@ func TestCopyLiteralNamesTheLimitGoCryptoDrops(t *testing.T) {
 	header := binary.BigEndian.AppendUint32([]byte{0xC8, 0xFF}, octets)
 	unknownCompression := append(append(header, 0x63), make([]byte, octets-1)...)
 
-	err := copyLiteral(t.Context(), bytes.NewReader(unknownCompression), io.Discard)
+	err := copyLiteral(newAllowance(t.Context()), bytes.NewReader(unknownCompression), io.Discard)
 	if !errors.Is(err, ErrTooLarge) {
 		t.Errorf("error = %v, want ErrTooLarge", err)
 	}
@@ -74,7 +74,7 @@ func TestCopyLiteralReadsPastASkippedEncryptedPacket(t *testing.T) {
 	body.Write(nestedCompressed(t, 0, plaintext))
 
 	var out bytes.Buffer
-	if err := copyLiteral(t.Context(), &body, &out); err != nil {
+	if err := copyLiteral(newAllowance(t.Context()), &body, &out); err != nil {
 		t.Fatal(err)
 	}
 
