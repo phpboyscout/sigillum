@@ -32,23 +32,17 @@ The server publishes compactly. A client sees three tools, `search_tools`,
 | `sigillum_doctor_report` | `doctor report` |
 | `sigillum_keys_generate` | [`keys generate`](keys.md) |
 | `sigillum_keys_generate-image` | [`keys generate-image`](keys.md) |
-| `sigillum_keys_minisign` | [`keys minisign`](keys.md) |
 | `sigillum_version` | `version` |
 
-Three of these write files, and one reads from KMS:
-
-- **`keys generate`, `keys generate-image` and `keys minisign` write files** at
-  the paths their arguments name, and `--force` overwrites an existing file. An
-  agent can write anywhere the server process can. That includes a trust key:
-  an agent could swap a public key that something on the machine trusts, such
-  as an `.asc` a build embeds or a key a verifier pins, for one whose private
-  half it holds. It can also overwrite sigillum's own config file. Point
-  sigillum at an agent only from an account that cannot write those files.
-  `--force` comes off these tools once gtb can withhold a single flag
-  ([go-tool-base#193](https://gitlab.com/phpboyscout/go-tool-base/-/work_items/193)).
-- **`keys minisign` with `--backend aws-kms`** reads the public key from KMS
-  using the credentials the server process holds. That call reads a public key
-  and cannot sign.
+Two of these write files. **`keys generate` and `keys generate-image`** write
+them at the paths their arguments name, and `--force` overwrites an existing
+file. An agent can write anywhere the server process can. That includes a trust
+key: an agent could swap a public key that something on the machine trusts, such
+as an `.asc` a build embeds or a key a verifier pins, for one whose private half
+it holds. It can also overwrite sigillum's own config file. Point sigillum at an
+agent only from an account that cannot write those files. `--force` comes off
+these tools once gtb can withhold a single flag
+([go-tool-base#193](https://gitlab.com/phpboyscout/go-tool-base/-/work_items/193)).
 
 ## Withheld commands
 
@@ -60,7 +54,7 @@ These stay fully runnable on the command line. Over MCP, `call_tool` and
 | `sign`, `sign image` | Makes a signature with the real key. |
 | `keys mint` | Its self-signature is a `kms:Sign` call with the real key. |
 | `keys rotate` | Signs a rotation manifest, which changes what every installed binary trusts. |
-| `keys publish`, `keys wkd` | Write what consumers pin against. |
+| `keys minisign`, `keys publish`, `keys wkd` | Write what consumers pin against. |
 | `decrypt` | Spends a KMS credential and reveals report plaintext. |
 | `certificate` | Its signatures are made by `kms:Sign`. |
 | `update` | Replaces the binary the agent is driving. |
