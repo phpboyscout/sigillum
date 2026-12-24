@@ -39,7 +39,7 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 		return errors.Wrap(err, "the rotation authority signs with minisign, so --key-id must be an Ed25519 key")
 	}
 
-	m, carried, err := rotate.Build(req, authority.Encode())
+	m, notes, err := rotate.Build(req, authority.Encode())
 	if err != nil {
 		return err //nolint:wrapcheck // Build's refusals name the flag to change
 	}
@@ -56,7 +56,38 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 	p.GetLogger().Info("Wrote rotation manifest",
 		"backend", backendID, "key_id", opts.KeyID, "epoch", m.Epoch, "manifest", manifestPath)
 
-	return report(cmd.OutOrStdout(), m, carried, authority.Encode(), manifestPath, signaturePath)
+	reportErr := report(cmd.OutOrStdout(), m, notes.Carried, authority.Encode(), manifestPath, signaturePath)
+
+	return errors.Join(reportErr, warnUnmatched(cmd.ErrOrStderr(), notes))
+}
+
+// warnUnmatched names each revoke that may have missed the key it was meant
+// for. It runs last, so that nothing scrolls it away.
+func warnUnmatched(w io.Writer, notes rotate.Notes) error {
+	if len(notes.Unmatched) == 0 {
+		return nil
+	}
+
+	var b strings.Builder
+
+	b.WriteString("\n")
+
+	for _, fp := range notes.Unmatched {
+		if notes.AnchorsKnown {
+			fmt.Fprintf(&b, "WARNING: %s matches no known key, so it revokes no known key.\n", fp)
+		} else {
+			fmt.Fprintf(&b, "WARNING: couldn't check that %s is a key the binaries trust, because no --%s was given.\n", fp, flagAnchor)
+		}
+	}
+
+	fmt.Fprintf(&b, "If a fingerprint is wrong, the key you meant is still trusted. Check it before you publish %s.\n",
+		trust.RotationManifestFile)
+
+	if _, err := io.WriteString(w, b.String()); err != nil {
+		return errors.Wrap(err, "writing the warning")
+	}
+
+	return nil
 }
 
 func request(opts *RotateOptions, epochSet bool) (rotate.Request, error) {
@@ -196,6 +227,7 @@ func schedule(opts *RotateOptions, epochSet bool) (rotate.Request, error) {
 		NotAfter:          notAfter,
 		Epoch:             opts.Epoch,
 		AllowEpochGap:     opts.AllowEpochGap,
+		AllowUnknownKey:   opts.AllowUnknownKey,
 		PreviousAuthority: opts.PreviousAuthority,
 	}, nil
 }

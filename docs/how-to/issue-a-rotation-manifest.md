@@ -88,6 +88,21 @@ sigillum keys rotate --reason compromise --not-after 2027-11-18T00:00:00Z \
     --backend aws-kms --key-id alias/rotation-authority --output-dir ./out
 ```
 
+**Copy the fingerprint, don't type it, and always pass `--anchor`.** A wrong
+fingerprint revokes nothing, and the stolen key stays trusted. With the anchors,
+the command can tell. It refuses, writes nothing, and names the closest key it
+knows:
+
+```text
+--revoke 0123…: the closest known key is 0128… (1 of 40 characters differ)
+```
+
+Correct the fingerprint and run it again. Pass `--allow-unknown-key` only for a
+real key that is in neither the previous manifest nor the anchors you passed. It
+may be one that only older versions of your tool trust, or
+[one that only a withdrawn manifest added](#the-key-leaked). Without
+`--anchor` the command can't tell, so it only warns.
+
 Publish it on a new release signed with a key the manifest leaves trusted. A
 binary that predates rotation cannot read the manifest, and still trusts the
 revoked key, so tell those users to update by hand.
@@ -187,12 +202,15 @@ leaked key until the next manifest reaches it, upgraded or not.
    sigillum keys rotate --reason compromise --not-after 2027-11-18T00:00:00Z \
        --previous ./published/epoch-4/rotate-keys.json \
        --epoch 6 --allow-epoch-gap \
-       --revoke <leaked fingerprint> \
+       --revoke <leaked fingerprint> --allow-unknown-key \
+       --anchor ./release-v1.asc --anchor ./release-v2.asc \
        --backend aws-kms --key-id alias/rotation-authority --output-dir ./out
    ```
 
    Here epoch 5 is the leaked one. The gap is deliberate, which is what
-   `--allow-epoch-gap` is for.
+   `--allow-epoch-gap` is for. The fingerprint matches no known key, because only
+   the leaked manifest added it, so `--allow-unknown-key` is needed too. Check the
+   fingerprint against that manifest yourself.
 
 3. Pass every other add and revoke the leaked manifest made with `--add` and
    `--revoke`, because nothing from it is carried. For an add, use the public

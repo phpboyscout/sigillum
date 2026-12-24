@@ -61,6 +61,57 @@ func runRotate(t *testing.T, args ...string) (string, error) {
 	return out.String(), err
 }
 
+func runRotateSplit(t *testing.T, args ...string) (stdout, stderr string) {
+	t.Helper()
+
+	cmd := rotatecmd.NewCmdRotate(signtest.Props()).Command
+	cmd.SetArgs(append([]string{"--backend", fakeBackend, "--key-id", "ignored"}, args...))
+
+	var out, errOut bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&errOut)
+	require.NoError(t, cmd.Execute())
+
+	return out.String(), errOut.String()
+}
+
+func TestRunRotate_WarnsOfARevokeThatMatchesNoKnownKey(t *testing.T) {
+	registerAuthority(t)
+
+	keys := t.TempDir()
+	v1, v1fp := writeReleaseKey(t, keys, "v1")
+	v2, _ := writeReleaseKey(t, keys, "v2")
+
+	const mistyped = "0000000000000000000000000000000000000000"
+
+	run := func(args ...string) (string, string) {
+		return runRotateSplit(t, append([]string{
+			"--reason", "compromise", "--not-after", notAfter(), "--output-dir", t.TempDir(), "--add", v2,
+		}, args...)...)
+	}
+
+	dir := t.TempDir()
+	_, err := runRotate(t, "--reason", "compromise", "--not-after", notAfter(), "--output-dir", dir, "--add", v2,
+		"--revoke", mistyped, "--anchor", v1)
+	require.ErrorIs(t, err, rotate.ErrUnknownKey)
+	require.ErrorContains(t, err, "--allow-unknown-key")
+
+	written, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Empty(t, written, "a refused run writes nothing")
+
+	out, errOut := run("--revoke", mistyped, "--anchor", v1, "--allow-unknown-key")
+	assert.Contains(t, errOut, "WARNING: "+mistyped+" matches no known key")
+	assert.NotContains(t, out, "WARNING")
+
+	_, errOut = run("--revoke", mistyped)
+	assert.Contains(t, errOut, "WARNING: couldn't check that "+mistyped)
+	assert.Contains(t, errOut, "no --anchor was given")
+
+	_, errOut = run("--revoke", v1fp, "--anchor", v1)
+	assert.NotContains(t, errOut, "WARNING")
+}
+
 func writeReleaseKey(t *testing.T, dir, name string) (path, fingerprint string) {
 	t.Helper()
 

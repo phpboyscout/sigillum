@@ -19,6 +19,7 @@ type RotateOptions struct {
 	AllowEpochGap     bool
 	Add               []string
 	Revoke            []string
+	AllowUnknownKey   bool
 	Previous          string
 	PreviousAuthority string
 	Anchor            []string
@@ -55,6 +56,8 @@ func NewCmdRotate(p *props.Props) *setup.Command {
 		"Armored OpenPGP public key file of a release key to trust. Repeatable.")
 	fs.StringArrayVar(&opts.Revoke, flagRevoke, nil,
 		"Fingerprint of a release key to stop trusting, optionally @<RFC 3339> for when. Repeatable.")
+	fs.BoolVar(&opts.AllowUnknownKey, flagAllowUnknownKey, false,
+		"Accept a --revoke that matches no --anchor key and no key the previous manifest added.")
 	fs.StringVar(&opts.Previous, flagPrevious, "",
 		"The latest published rotate-keys.json; its .minisig must sit beside it. Required above epoch 1.")
 	fs.StringVar(&opts.PreviousAuthority, flagPreviousAuthority, "",
@@ -83,6 +86,7 @@ const (
 	flagAllowEpochGap     = "allow-epoch-gap"
 	flagAdd               = "add"
 	flagRevoke            = "revoke"
+	flagAllowUnknownKey   = "allow-unknown-key"
 	flagPrevious          = "previous"
 	flagPreviousAuthority = "previous-authority"
 	flagAnchor            = "anchor"
@@ -105,7 +109,8 @@ that is required. A carried revoke stays under either --reason.
 
 Without --anchor, a manifest that revokes and adds nothing is refused, because
 nothing proves a release key would remain. With --anchor and --anchor-only it
-is checked exactly as an updater checks it.
+is checked exactly as an updater checks it, and a --revoke that matches no
+known key is refused. Always pass --anchor.
 
 Examples:
 

@@ -89,9 +89,9 @@ func TestBuild_CarriesThePreviousManifestForward(t *testing.T) {
 	second.Previous = &Previous{Manifest: prevManifest, Signature: prevSig}
 	second.Add = []KeyFile{{Armored: v3.armored}}
 
-	m, carried, err := Build(second, a.public)
+	m, notes, err := Build(second, a.public)
 	require.NoError(t, err)
-	assert.Equal(t, Carried{v1.fingerprint: true, v2.fingerprint: true}, carried, "v3 is this run's")
+	assert.Equal(t, Carried{v1.fingerprint: true, v2.fingerprint: true}, notes.Carried, "v3 is this run's")
 	assert.EqualValues(t, 2, m.Epoch)
 	assert.ElementsMatch(t, []string{v2.fingerprint, v3.fingerprint}, addedFingerprints(m))
 	require.Len(t, m.Revoke, 1)
@@ -114,9 +114,9 @@ func TestBuild_RevokingACarriedAddRemovesIt(t *testing.T) {
 	second.Revoke = []Revocation{{Fingerprint: v2.fingerprint}}
 	second.Anchors = [][]byte{newReleaseKey(t, "v1").armored}
 
-	m, carried, err := Build(second, a.public)
+	m, notes, err := Build(second, a.public)
 	require.NoError(t, err)
-	assert.Empty(t, carried, "revoking a carried add is this run's change")
+	assert.Empty(t, notes.Carried, "revoking a carried add is this run's change")
 	assert.Empty(t, m.Add)
 	require.Len(t, m.Revoke, 1)
 }
@@ -207,12 +207,12 @@ func TestBuild_AScheduledManifestCarriesTheEarlierRevokes(t *testing.T) {
 			req.Previous = &Previous{Manifest: prevManifest, Signature: prevSig}
 			run(&req)
 
-			m, carried, err := Build(req, a.public)
+			m, notes, err := Build(req, a.public)
 			require.NoError(t, err)
 			assert.Equal(t, trust.RotationReasonScheduled, m.Reason)
 			require.Len(t, m.Revoke, 1)
 			assert.Equal(t, v1.fingerprint, m.Revoke[0].Fingerprint)
-			assert.True(t, carried[v1.fingerprint])
+			assert.True(t, notes.Carried[v1.fingerprint])
 		})
 	}
 }
@@ -422,8 +422,9 @@ func TestBuild_ARevokeDefaultsToTheTimeOfTheRun(t *testing.T) {
 	t.Parallel()
 
 	req := compromise()
-	req.Revoke = []Revocation{{Fingerprint: newReleaseKey(t, "v1").fingerprint}}
-	req.Anchors = [][]byte{newReleaseKey(t, "v2").armored}
+	v1 := newReleaseKey(t, "v1")
+	req.Revoke = []Revocation{{Fingerprint: v1.fingerprint}}
+	req.Anchors = [][]byte{v1.armored, newReleaseKey(t, "v2").armored}
 
 	m, _, err := Build(req, newAuthority(t).public)
 	require.NoError(t, err)
@@ -448,9 +449,89 @@ func TestBuild_RevokingACarriedRevokeAgainKeepsTheFirst(t *testing.T) {
 	req.Revoke = []Revocation{{Fingerprint: v1.fingerprint}}
 	req.Anchors = prev.Anchors
 
-	m, carried, err := Build(req, a.public)
+	m, notes, err := Build(req, a.public)
 	require.NoError(t, err)
 	require.Len(t, m.Revoke, 1)
 	assert.Equal(t, first, m.Revoke[0].Since)
-	assert.True(t, carried[v1.fingerprint])
+	assert.True(t, notes.Carried[v1.fingerprint])
+}
+
+func TestBuild_NotesARevokeThatMatchesNoKnownKey(t *testing.T) {
+	t.Parallel()
+
+	a := newAuthority(t)
+	v1, v2, stranger := newReleaseKey(t, "v1"), newReleaseKey(t, "v2"), newReleaseKey(t, "stranger")
+
+	add := scheduled()
+	add.Add = []KeyFile{{Name: "v2.asc", Armored: v2.armored}}
+	manifest, signature := issue(t, a, add)
+	previous := &Previous{Manifest: manifest, Signature: signature}
+
+	for name, tc := range map[string]struct {
+		revoke  string
+		anchors [][]byte
+		want    []string
+	}{
+		"embedded key":                {v1.fingerprint, [][]byte{v1.armored}, nil},
+		"embedded key, in lower case": {strings.ToLower(v1.fingerprint), [][]byte{v1.armored}, nil},
+		"key the previous one added":  {v2.fingerprint, [][]byte{v1.armored}, nil},
+		"unknown key":                 {stranger.fingerprint, [][]byte{v1.armored}, []string{stranger.fingerprint}},
+		"added key, no anchors":       {v2.fingerprint, nil, nil},
+		"unknown key, no anchors":     {stranger.fingerprint, nil, []string{stranger.fingerprint}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			req := compromise()
+			req.Previous = previous
+			req.Add = []KeyFile{{Name: "v3.asc", Armored: newReleaseKey(t, "v3").armored}}
+			req.Revoke = []Revocation{{Fingerprint: tc.revoke}, {Fingerprint: tc.revoke}}
+			req.Anchors = tc.anchors
+
+			_, _, err := Build(req, a.public)
+			if tc.want != nil && tc.anchors != nil {
+				require.ErrorIs(t, err, ErrUnknownKey)
+			} else {
+				require.NoError(t, err)
+			}
+
+			req.AllowUnknownKey = true
+			_, notes, err := Build(req, a.public)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, notes.Unmatched)
+			assert.Equal(t, tc.anchors != nil, notes.AnchorsKnown)
+		})
+	}
+}
+
+func TestBuild_AnUnknownKeyNamesTheClosestKnownOne(t *testing.T) {
+	t.Parallel()
+
+	a := newAuthority(t)
+	v1, v2 := newReleaseKey(t, "v1"), newReleaseKey(t, "v2")
+
+	flipped := byte('0')
+	if v2.fingerprint[7] == flipped {
+		flipped = '1'
+	}
+
+	mistyped := v2.fingerprint[:7] + string(flipped) + v2.fingerprint[8:]
+
+	for name, order := range map[string][][]byte{
+		"last":  {v1.armored, v2.armored},
+		"first": {v2.armored, v1.armored},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			req := compromise()
+			req.Revoke = []Revocation{{Fingerprint: mistyped}}
+			req.Anchors = order
+
+			_, _, err := Build(req, a.public)
+			require.ErrorIs(t, err, ErrUnknownKey)
+			assert.ErrorContains(t, err,
+				"--revoke "+mistyped+": the closest known key is "+v2.fingerprint+" (1 of 40 characters differ)")
+		})
+	}
 }

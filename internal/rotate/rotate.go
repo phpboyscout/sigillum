@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -28,6 +29,7 @@ var (
 	ErrScheduledRevoke       = errors.NewSentinel("sigillum.rotate_scheduled_revoke", "a manifest that revokes a key afresh must have reason compromise")
 	ErrAddedAndRevoked       = errors.NewSentinel("sigillum.rotate_added_and_revoked", "a key is both added and revoked")
 	ErrAddsRevokedKey        = errors.NewSentinel("sigillum.rotate_adds_revoked_key", "a revoked key cannot be added again: revocation is permanent")
+	ErrUnknownKey            = errors.NewSentinel("sigillum.rotate_unknown_key", "a fingerprint to revoke matches no known key")
 	ErrNeedsAnchors          = errors.NewSentinel("sigillum.rotate_needs_anchors", "a manifest that revokes and adds nothing needs the anchors to prove a release key remains")
 	ErrBadKey                = errors.NewSentinel("sigillum.rotate_bad_key", "not exactly one armored OpenPGP public key")
 	ErrSecretKey             = errors.NewSentinel("sigillum.rotate_secret_key", "holds private key material, which a published manifest must never carry")
@@ -47,6 +49,10 @@ type Request struct {
 
 	Add    []KeyFile
 	Revoke []Revocation
+
+	// AllowUnknownKey accepts a revoke that matches no known key, such as one
+	// that only older binaries or a withdrawn manifest trust.
+	AllowUnknownKey bool
 
 	Previous *Previous
 	// PreviousAuthority verifies Previous instead of the signing authority,
@@ -81,10 +87,21 @@ type Previous struct {
 // rather than from this run.
 type Carried map[string]bool
 
+// Notes is what the operator should be told about a manifest Build accepted.
+type Notes struct {
+	Carried Carried
+
+	// Unmatched are the fingerprints this run revokes that belong to no key
+	// Build was shown. A mistyped one leaves the intended key trusted.
+	Unmatched []string
+	// AnchorsKnown reports whether Unmatched was checked against the release
+	// keys the binaries embed. Without them it may name a real key.
+	AnchorsKnown bool
+}
+
 // Build returns the manifest to sign with the authority whose minisign public
-// key is authority, and which of its entries were carried, or the refusal that
-// stops it.
-func Build(req Request, authority string) (trust.RotationManifest, Carried, error) {
+// key is authority, and its notes, or the refusal that stops it.
+func Build(req Request, authority string) (trust.RotationManifest, Notes, error) {
 	m := trust.RotationManifest{
 		Schema:   trust.RotationSchema,
 		IssuedAt: req.Now,
@@ -94,31 +111,120 @@ func Build(req Request, authority string) (trust.RotationManifest, Carried, erro
 
 	prev, err := readPrevious(req, authority)
 	if err != nil {
-		return m, nil, err
+		return m, Notes{}, err
 	}
 
 	if m.Epoch, err = epoch(req, prev); err != nil {
-		return m, nil, err
+		return m, Notes{}, err
 	}
 
 	carried, err := carry(&m, prev)
 	if err != nil {
-		return m, nil, err
+		return m, Notes{}, err
 	}
 
 	if err := applyRun(&m, req, carried); err != nil {
-		return m, nil, err
+		return m, Notes{}, err
 	}
 
 	if m.Reason != trust.RotationReasonCompromise && revokesAKeyAfresh(m, carried) {
-		return m, nil, errors.Wrap(ErrScheduledRevoke, "pass --reason compromise")
+		return m, Notes{}, errors.Wrap(ErrScheduledRevoke, "pass --reason compromise")
 	}
 
-	if err := checkAgainstAnchors(m, req); err != nil {
-		return m, nil, err
+	agreed, err := checkAgainstAnchors(m, req)
+	if err != nil {
+		return m, Notes{}, err
 	}
 
-	return m, carried, nil
+	notes, err := checkRevokesAreKnown(m, req, carried, knownKeys(prev, agreed))
+
+	return m, notes, err
+}
+
+// checkRevokesAreKnown refuses a fresh revoke of an unknown key, or notes it
+// when the operator allows it or gave no anchors to check against.
+func checkRevokesAreKnown(m trust.RotationManifest, req Request, carried Carried, known []string) (Notes, error) {
+	notes := Notes{
+		Carried:      carried,
+		Unmatched:    unmatchedRevokes(m, carried, known),
+		AnchorsKnown: len(req.Anchors) > 0,
+	}
+
+	if notes.AnchorsKnown && len(notes.Unmatched) > 0 && !req.AllowUnknownKey {
+		return Notes{}, unknownKeyError(notes.Unmatched, known)
+	}
+
+	return notes, nil
+}
+
+func unknownKeyError(unmatched, known []string) error {
+	problems := make([]string, 0, len(unmatched))
+
+	for _, fp := range unmatched {
+		closest, differ := closestKey(fp, known)
+		problems = append(problems, fmt.Sprintf("--revoke %s: the closest known key is %s (%d of %d characters differ)",
+			fp, closest, differ, len(fp)))
+	}
+
+	return errors.Wrapf(ErrUnknownKey,
+		"%s; correct it, or pass --allow-unknown-key if you are sure of it", strings.Join(problems, "; "))
+}
+
+// closestKey returns the known fingerprint with the fewest characters
+// different from fp, and how many differ. All are normalised to one length.
+func closestKey(fp string, known []string) (closest string, differ int) {
+	differ = len(fp) + 1
+
+	for _, k := range known {
+		n := 0
+
+		for i := range min(len(fp), len(k)) {
+			if fp[i] != k[i] {
+				n++
+			}
+		}
+
+		if n < differ {
+			closest, differ = k, n
+		}
+	}
+
+	return closest, differ
+}
+
+// knownKeys returns the fingerprints in anchors and those prev added. Either
+// may be nil.
+func knownKeys(prev *trust.RotationManifest, anchors *verify.TrustSet) []string {
+	var known []string
+
+	if anchors != nil {
+		known = anchors.Fingerprints()
+	}
+
+	if prev != nil {
+		for _, a := range prev.Add {
+			known = append(known, a.Fingerprint)
+		}
+	}
+
+	for i := range known {
+		known[i] = strings.ToUpper(known[i])
+	}
+
+	return known
+}
+
+// unmatchedRevokes returns the keys m revokes afresh that are not in known.
+func unmatchedRevokes(m trust.RotationManifest, carried Carried, known []string) []string {
+	var unmatched []string
+
+	for _, r := range m.Revoke {
+		if !carried[r.Fingerprint] && !slices.Contains(known, strings.ToUpper(r.Fingerprint)) {
+			unmatched = append(unmatched, r.Fingerprint)
+		}
+	}
+
+	return unmatched
 }
 
 func readPrevious(req Request, authority string) (*trust.RotationManifest, error) {
@@ -227,13 +333,15 @@ func revokesAKeyAfresh(m trust.RotationManifest, carried Carried) bool {
 	return slices.ContainsFunc(m.Revoke, func(r trust.RotationRevoke) bool { return !carried[r.Fingerprint] })
 }
 
-func checkAgainstAnchors(m trust.RotationManifest, req Request) error {
+// checkAgainstAnchors returns the trust set the anchors make, or nil when there
+// are none.
+func checkAgainstAnchors(m trust.RotationManifest, req Request) (*verify.TrustSet, error) {
 	if len(req.Anchors) == 0 && len(req.AnchorOnly) == 0 {
 		if len(m.Add) == 0 && len(m.Revoke) > 0 {
-			return errors.Wrap(ErrNeedsAnchors, "pass --anchor with the release keys the binaries embed")
+			return nil, errors.Wrap(ErrNeedsAnchors, "pass --anchor with the release keys the binaries embed")
 		}
 
-		return nil
+		return nil, nil //nolint:nilnil // no anchors is no trust set, not a fault
 	}
 
 	anchorOnly := make([]string, 0, len(req.AnchorOnly))
@@ -241,7 +349,7 @@ func checkAgainstAnchors(m trust.RotationManifest, req Request) error {
 	for _, armored := range req.AnchorOnly {
 		fp, _, err := publicKey(armored)
 		if err != nil {
-			return errors.Wrap(err, "--anchor-only")
+			return nil, errors.Wrap(err, "--anchor-only")
 		}
 
 		anchorOnly = append(anchorOnly, fp)
@@ -250,15 +358,15 @@ func checkAgainstAnchors(m trust.RotationManifest, req Request) error {
 	r, err := verify.BuildKeyResolver(verify.KeyResolverConfig{KeySource: "embedded", AnchorOnlyFingerprints: anchorOnly},
 		slices.Concat(req.Anchors, req.AnchorOnly)...)
 	if err != nil {
-		return errors.Wrap(err, "loading the anchors")
+		return nil, errors.Wrap(err, "loading the anchors")
 	}
 
 	agreed, err := r.Resolve(context.Background())
 	if err != nil {
-		return errors.Wrap(err, "loading the anchors")
+		return nil, errors.Wrap(err, "loading the anchors")
 	}
 
-	return trust.CheckRotation(m, agreed) //nolint:wrapcheck // the updater's own refusal, unchanged
+	return agreed, trust.CheckRotation(m, agreed) //nolint:wrapcheck // the updater's own refusal, unchanged
 }
 
 // carry copies the previous manifest's adds and revokes into m. A carried add

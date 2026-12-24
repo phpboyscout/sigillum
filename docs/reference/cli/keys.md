@@ -399,6 +399,7 @@ the flags and refusals below are
 | `--allow-epoch-gap` | `false` | Accept an `--epoch` that skips past the previous manifest's next epoch. |
 | `--add` | *(none)* | Armored OpenPGP public key file of a release key to trust: one public key, in one armored block. Repeatable. The fingerprint is read from the key, and the key is re-armored before it is published. A file holding private key material is refused. |
 | `--revoke` | *(none)* | 40-hex fingerprint of a release key to stop trusting, optionally `@<RFC 3339>` for when it stopped being trustworthy. `since` defaults to the time of the run. Repeatable. |
+| `--allow-unknown-key` | `false` | Accept a `--revoke` that matches no `--anchor` key and no key the previous manifest added. |
 | `--previous` | *(none)* | The latest published `rotate-keys.json`. Its `.minisig` must sit beside it. Required above epoch 1. |
 | `--previous-authority` | *(the signer's key)* | The minisign public key (`RW…`) that signed `--previous`, when the authority has been replaced. |
 | `--anchor` | *(none)* | Armored release key the binaries embed. With it, the manifest is checked as an updater checks it. Repeatable. |
@@ -450,6 +451,14 @@ not after  2027-11-18T00:00:00Z
 authority  RWRMTCwy9KhAalReu2jRMWyIaqAUrtkEgFZIA9FHNBZzyaQ089+PxvIG
 ```
 
+If this run revokes a fingerprint that is neither an `--anchor` key nor in the
+previous manifest, it is refused, and nothing is written. A wrong fingerprint
+leaves the key you meant trusted, so the refusal names the closest key it knows.
+With `--allow-unknown-key` the files are written, and a warning on standard error
+names the fingerprint after everything else. Without `--anchor` nothing is
+refused, and the warning says that the fingerprint couldn't be checked against
+the binaries.
+
 Check the `authority` line against the key your binaries embed. A manifest
 signed by any other key is refused by every updater.
 
@@ -467,6 +476,7 @@ Every refusal exits non-zero and writes nothing.
 |---|---|
 | `--epoch` above 1 with no `--previous` | `epoch 3: pass --previous with the latest published manifest: an epoch above 1 needs the previous manifest` |
 | `--epoch` skips ahead | `epoch 5, previous is 1: a stale --previous drops later revokes; pass --allow-epoch-gap if the gap is deliberate: epoch skips past the previous manifest's next epoch` |
+| `--revoke` matches no known key | `--revoke <fingerprint>: the closest known key is <fingerprint> (1 of 40 characters differ); correct it, or pass --allow-unknown-key if you are sure of it: a fingerprint to revoke matches no known key` |
 | `--epoch` at or below the previous | `epoch 1, previous is 1: epoch is not above the previous manifest's` |
 | `--epoch` more than 1024 above the previous | `epoch is further above the previous manifest's than an updater accepts` |
 | `--previous` does not verify | `the previous manifest: ...` with the verification error |
