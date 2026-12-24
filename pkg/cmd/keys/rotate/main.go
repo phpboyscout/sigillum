@@ -58,7 +58,19 @@ func RunRotate(cmd *cobra.Command, p *props.Props, opts *RotateOptions, _ []stri
 
 	reportErr := report(cmd.OutOrStdout(), m, notes.Carried, authority.Encode(), manifestPath, signaturePath)
 
-	return errors.Join(reportErr, warnUnmatched(cmd.ErrOrStderr(), notes))
+	return errors.Join(reportErr, warnKeptDates(cmd.ErrOrStderr(), notes.KeptDates), warnUnmatched(cmd.ErrOrStderr(), notes))
+}
+
+// warnKeptDates names each repeated revoke whose new date was not used.
+func warnKeptDates(w io.Writer, kept []rotate.KeptDate) error {
+	for _, k := range kept {
+		if _, err := fmt.Fprintf(w, "WARNING: %s is already revoked from %s. That date stays, and %s was not used.\n",
+			k.Fingerprint, k.Kept.UTC().Format(time.RFC3339), k.Asked.UTC().Format(time.RFC3339)); err != nil {
+			return errors.Wrap(err, "writing the warning")
+		}
+	}
+
+	return nil
 }
 
 // warnUnmatched names each revoke that may have missed the key it was meant

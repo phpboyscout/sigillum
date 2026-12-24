@@ -97,6 +97,16 @@ type Notes struct {
 	// AnchorsKnown reports whether Unmatched was checked against the release
 	// keys the binaries embed. Without them it may name a real key.
 	AnchorsKnown bool
+	// KeptDates are the repeated revokes whose new date was not used.
+	KeptDates []KeptDate
+}
+
+// KeptDate is a revoke that was asked for with a date other than the one the
+// manifest already holds. An updater keeps the first date it stores, so the
+// first one stays.
+type KeptDate struct {
+	Fingerprint string
+	Kept, Asked time.Time
 }
 
 // Build returns the manifest to sign with the authority whose minisign public
@@ -123,7 +133,8 @@ func Build(req Request, authority string) (trust.RotationManifest, Notes, error)
 		return m, Notes{}, err
 	}
 
-	if err := applyRun(&m, req, carried); err != nil {
+	keptDates, err := applyRun(&m, req, carried)
+	if err != nil {
 		return m, Notes{}, err
 	}
 
@@ -137,6 +148,7 @@ func Build(req Request, authority string) (trust.RotationManifest, Notes, error)
 	}
 
 	notes, err := checkRevokesAreKnown(m, req, carried, knownKeys(prev, agreed))
+	notes.KeptDates = keptDates
 
 	return m, notes, err
 }
@@ -276,17 +288,17 @@ func epoch(req Request, prev *trust.RotationManifest) (uint64, error) {
 	}
 }
 
-func applyRun(m *trust.RotationManifest, req Request, carried Carried) error {
+func applyRun(m *trust.RotationManifest, req Request, carried Carried) ([]KeptDate, error) {
 	added := map[string]struct{}{}
 
 	for _, f := range req.Add {
 		fp, public, err := publicKey(f.Armored)
 		if err != nil {
-			return errors.Wrapf(err, "--add %s", f.Name)
+			return nil, errors.Wrapf(err, "--add %s", f.Name)
 		}
 
 		if slices.ContainsFunc(m.Revoke, func(r trust.RotationRevoke) bool { return r.Fingerprint == fp }) {
-			return errors.Wrapf(ErrAddsRevokedKey, "--add %s is %s, which the previous manifest revoked; add a new key instead", f.Name, fp)
+			return nil, errors.Wrapf(ErrAddsRevokedKey, "--add %s is %s, which the previous manifest revoked; add a new key instead", f.Name, fp)
 		}
 
 		added[fp] = struct{}{}
@@ -297,19 +309,29 @@ func applyRun(m *trust.RotationManifest, req Request, carried Carried) error {
 		}
 	}
 
+	return applyRevokes(m, req, carried, added)
+}
+
+func applyRevokes(m *trust.RotationManifest, req Request, carried Carried, added map[string]struct{}) ([]KeptDate, error) {
+	var kept []KeptDate
+
 	for _, r := range req.Revoke {
 		fp, err := normalise(r.Fingerprint)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		if _, ok := added[fp]; ok {
-			return errors.Wrapf(ErrAddedAndRevoked, "%s", fp)
+			return nil, errors.Wrapf(ErrAddedAndRevoked, "%s", fp)
 		}
 
 		m.Add = slices.DeleteFunc(m.Add, func(a trust.RotationAdd) bool { return a.Fingerprint == fp })
 
-		if slices.ContainsFunc(m.Revoke, func(v trust.RotationRevoke) bool { return v.Fingerprint == fp }) {
+		if i := slices.IndexFunc(m.Revoke, func(v trust.RotationRevoke) bool { return v.Fingerprint == fp }); i >= 0 {
+			if first := m.Revoke[i].Since; !r.Since.IsZero() && !r.Since.Equal(first) {
+				kept = append(kept, KeptDate{Fingerprint: fp, Kept: first, Asked: r.Since})
+			}
+
 			continue
 		}
 
@@ -323,7 +345,7 @@ func applyRun(m *trust.RotationManifest, req Request, carried Carried) error {
 		m.Revoke = append(m.Revoke, trust.RotationRevoke{Fingerprint: fp, Since: since})
 	}
 
-	return nil
+	return kept, nil
 }
 
 // revokesAKeyAfresh reports a revoke the previous manifest did not carry. Only

@@ -459,6 +459,9 @@ names the fingerprint after everything else. Without `--anchor` nothing is
 refused, and the warning says that the fingerprint couldn't be checked against
 the binaries.
 
+A key keeps the date it was first revoked from. Repeating a `--revoke` with a
+different date doesn't change it, and a warning names the date that stays.
+
 Check the `authority` line against the key your binaries embed. A manifest
 signed by any other key is refused by every updater.
 

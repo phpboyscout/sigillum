@@ -112,6 +112,18 @@ func TestRunRotate_WarnsOfARevokeThatMatchesNoKnownKey(t *testing.T) {
 	assert.NotContains(t, errOut, "WARNING")
 }
 
+func TestRunRotate_WarnsWhenARepeatedRevokeKeepsItsFirstDate(t *testing.T) {
+	registerAuthority(t)
+
+	keys := t.TempDir()
+	v1, v1fp := writeReleaseKey(t, keys, "v1")
+	v2, _ := writeReleaseKey(t, keys, "v2")
+
+	_, errOut := runRotateSplit(t, "--reason", "compromise", "--not-after", notAfter(), "--output-dir", t.TempDir(),
+		"--add", v2, "--anchor", v1, "--revoke", v1fp+"@2026-11-02T00:00:00Z", "--revoke", v1fp+"@2026-11-01T00:00:00Z")
+	assert.Equal(t, "WARNING: "+v1fp+" is already revoked from 2026-11-02T00:00:00Z. That date stays, and 2026-11-01T00:00:00Z was not used.\n", errOut)
+}
+
 func writeReleaseKey(t *testing.T, dir, name string) (path, fingerprint string) {
 	t.Helper()
 

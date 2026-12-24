@@ -535,3 +535,47 @@ func TestBuild_AnUnknownKeyNamesTheClosestKnownOne(t *testing.T) {
 		})
 	}
 }
+
+func TestBuild_NotesARepeatedRevokeWhoseNewDateIsNotUsed(t *testing.T) {
+	t.Parallel()
+
+	a := newAuthority(t)
+	v1 := newReleaseKey(t, "v1")
+	first, earlier := now.Add(-3*time.Hour), now.Add(-9*time.Hour)
+
+	prev := compromise()
+	prev.Revoke = []Revocation{{Fingerprint: v1.fingerprint, Since: first}}
+	prev.Anchors = [][]byte{v1.armored, newReleaseKey(t, "v2").armored}
+	manifest, signature := issue(t, a, prev)
+	previous := &Previous{Manifest: manifest, Signature: signature}
+
+	for name, tc := range map[string]struct {
+		previous *Previous
+		revoke   []time.Time
+		want     []KeptDate
+	}{
+		"carried, earlier date": {previous, []time.Time{earlier}, []KeptDate{{Fingerprint: v1.fingerprint, Kept: first, Asked: earlier}}},
+		"carried, later date":   {previous, []time.Time{now}, []KeptDate{{Fingerprint: v1.fingerprint, Kept: first, Asked: now}}},
+		"carried, same instant": {previous, []time.Time{first.In(time.FixedZone("", 3600))}, nil},
+		"carried, no date":      {previous, []time.Time{{}}, nil},
+		"twice in one run":      {nil, []time.Time{first, earlier}, []KeptDate{{Fingerprint: v1.fingerprint, Kept: first, Asked: earlier}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			req := compromise()
+			req.Previous = tc.previous
+			req.Anchors = prev.Anchors
+
+			for _, since := range tc.revoke {
+				req.Revoke = append(req.Revoke, Revocation{Fingerprint: v1.fingerprint, Since: since})
+			}
+
+			m, notes, err := Build(req, a.public)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, notes.KeptDates)
+			require.Len(t, m.Revoke, 1)
+			assert.True(t, first.Equal(m.Revoke[0].Since))
+		})
+	}
+}
