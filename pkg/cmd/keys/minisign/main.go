@@ -15,6 +15,10 @@ import (
 // RunMinisign prints the bare minisign public key, or with --output writes the
 // two-line public-key file.
 func RunMinisign(cmd *cobra.Command, p *props.Props, opts *MinisignOptions, _ []string) error {
+	if err := signcmd.RefuseOutputOverKey(opts.Output, opts.KeyID); err != nil {
+		return err //nolint:wrapcheck // names the flags already
+	}
+
 	signer, backendID, err := signcmd.ResolveSigner(cmd.Context(), cmd.Flags(), opts.Backend, opts.KeyID)
 	if err != nil {
 		return err

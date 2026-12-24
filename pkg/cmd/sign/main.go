@@ -11,6 +11,7 @@ import (
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
 
+	"gitlab.com/phpboyscout/sigillum/internal/opdest"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 )
 
@@ -95,12 +96,14 @@ func sameSignPath(output, input string) bool {
 	return os.SameFile(outInfo, inInfo)
 }
 
-func refuseSigningOverInput(output, input string) error {
+func refuseSigningOverInputs(output, input string, opts *SignOptions) error {
 	if sameSignPath(output, input) {
 		return errors.Newf("refusing to write signature to %q which equals the input path %q", output, input)
 	}
 
-	return nil
+	publicKey := opdest.Input{Flag: "--" + flagPublicKey, Path: opts.PublicKey}
+
+	return signcmd.RefuseOutputOverKey(output, opts.KeyID, publicKey) //nolint:wrapcheck // names the flags already
 }
 
 func writeSignature(output string, sig []byte) error {
