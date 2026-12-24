@@ -84,9 +84,8 @@ type Findings = certificate.Findings
 // Armoured and binary certificates are both accepted — a certificate published
 // on a page is armoured, one fetched from WKD is not, and a caller should not
 // have to know which they have.
-// Findings come back on every path, including the error paths, so a caller can
-// surface what the parser noticed even when no usable subkey was found — which
-// is exactly the case where an unevaluable revocation matters most.
+//
+// Findings can come back with an error, so report them before acting on it.
 func ReadRecipient(r io.Reader) (Recipient, Findings, error) {
 	raw, err := readBounded(r, "certificate")
 	if err != nil {

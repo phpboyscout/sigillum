@@ -111,10 +111,11 @@ downloads against the signing key embedded in the binary.
 | `update.policy` | `disabled` | `disabled` logs that an update exists; `prompt` asks and continues if declined; `enabled` blocks the command until updated. An unknown value falls back to `disabled`. |
 | `update.check_interval` | `24h` | Any Go duration. `0` checks on every invocation. An invalid or negative value falls back to the default. |
 | `update.key_source` | `embedded` | Where the verification key comes from. sigillum pins this to `embedded` at build time, rather than the framework's `both`. |
-| `update.require_signature` | `false` | Refuse to update unless the release signature verifies. |
+| `update.require_signature` | `true` | Refuse to update unless the release signature verifies. |
 | `update.require_checksum` | `false` | Refuse to update unless the checksum manifest verifies. |
 | `update.require_external_crosscheck` | `false` | Refuse to update unless the embedded key also matches a WKD-served copy. |
 | `update.external_key_email` | *(empty)* | Email whose WKD entry is used for that cross-check. |
+| `update.rotation.enabled` | `true` | Let a rotation manifest published with a release change which signing keys are trusted. |
 
 The last check time is recorded in `~/.sigillum/last_checked`; deleting that
 file forces the next run to check.
@@ -155,10 +156,11 @@ The protected set is:
 
 - `update.require_signature`, `update.require_checksum`,
   `update.require_external_crosscheck`, `update.policy`, `update.key_source`,
-  `update.external_key_email`
+  `update.external_key_email`, `update.rotation.enabled`
+- `config.sources`
 - `telemetry.enabled`, `telemetry.consent`
 - any key with an `auth` segment, plus `anthropic.api`, `openai.api`,
-  `gemini.api`, `bitbucket.app_password`
+  `gemini.api`, `azure.api`, `bitbucket.app_password`
 
 A repository you clone must not be able to silently weaken self-update
 verification, or flip telemetry consent, by shipping a dotfile.

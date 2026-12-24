@@ -117,12 +117,11 @@ for a certificate that may not exist. The message names how many went untried.
 | `required flag not set` | `--certificate` or `--key` missing, or `--backend` omitted when several backends are compiled in (the message lists them) | no |
 | `only one message can be decrypted at a time` | More than one message named; there is a single `--output` | no |
 | `cannot both come from stdin` | `--certificate -` with the message also on stdin | no |
-| `--output names a file this command is reading` | `--output` points at the certificate or the message. See below | no |
+| `--output names a file this command is reading` | `--output` points at the certificate, the message or a key file. See below | no |
 | `no key service backends are compiled into this binary` | A build with no backend linked in; nothing can be decrypted | no |
 | `no key service "..."` | `--backend` names something not compiled in | no |
 | `certificate has no ECDH encryption subkey` | Signing-only certificate, or one whose subkey is RSA | no |
 | `certificate did not parse to its end` | Reported as a warning, not a failure. See below | no |
-| `its holder withdrew this certificate` | A revocation over the **whole certificate**: every key in it is retired, not just the encryption subkey | no |
 | `the certificate has no encryption subkey left to decrypt with` | Its only encryption subkey has expired or been revoked, and its details could not be read. The rest of the message says which | no |
 | `message is not addressed to this certificate` | Every recipient was named, and none was you | no, unless the message also carried hidden recipients |
 | `malformed message` | Not readable as OpenPGP | no |
@@ -146,20 +145,20 @@ gets the report exactly as it was sent.
 
 ### `--output` will not name an input
 
-`--output` is refused when it points at the certificate or at the message being
-read. Both are plausible slips (`--certificate key.asc --output key.asc`, or an
-`--output` that names the message so the report "replaces itself"), and both
+`--output` is refused when it points at the certificate, the message or a key
+file this run reads. The first two are plausible slips
+(`--certificate key.asc --output key.asc`, or an `--output` that names the
+message so the report "replaces itself"), and both
 used to succeed, because the destination is staged and only renamed into place
 at the end. The read finished before the rename, so the run reported success and
 the input was gone: the certificate replaced by a plaintext report, or the
 encrypted message replaced by its own plaintext with no copy of the ciphertext
 left.
 
-The comparison is on cleaned paths, so `security.asc` and `./security.asc` are
-recognised as the same file. It is deliberately not resolved through the
-filesystem: a symbolic or hard link can make two different names the same file,
-and catching those needs a stat of a destination that may not exist yet. This
-catches the slip operators actually make, not every route to the same inode.
+The check runs twice. The first compares the paths as you typed them, so
+`security.asc` and `./security.asc` count as the same file. The second runs once
+the destination is known, and compares the files themselves. That catches a link
+to an input, including one followed with `--follow-symlinks`.
 
 ### Three different integrity checks
 
@@ -188,6 +187,7 @@ the tool has no standing to decide about:
 |---|---|---|
 | `certificate carries a revocation this cannot evaluate` | The certificate holds a revocation-shaped signature of a version or algorithm this build cannot verify | Check out of band whether the key was withdrawn before relying on it |
 | `certificate did not parse to its end` | The certificate stopped parsing before its input ran out; what was read is intact and usable | Re-fetch it. A later subkey may supersede the one used |
+| `decrypting with a withdrawn certificate` | The holder has revoked the certificate, or it has expired. The key still opens messages sent before that | Carry on with old reports. Publish a current certificate for new ones |
 | `a later encryption subkey was refused, so this is not the newest one` | A newer encryption subkey exists but could not be used: its binding did not verify, it was buried under too many signatures, or its own parameters were rejected. The subkey actually used is an earlier, valid one | Re-fetch the certificate. If the newer subkey is genuine, the holder has rotated and this run used the key they have stopped using |
 | `the message is signed, and decrypt does not check signatures` | The sender signed the report. sigillum has not checked the signature, so it says nothing about who wrote it | Confirm the sender another way before relying on who they say they are |
 
