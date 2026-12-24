@@ -123,8 +123,7 @@ for a certificate that may not exist. The message names how many went untried.
 | `certificate has no ECDH encryption subkey` | Signing-only certificate, or one whose subkey is RSA | no |
 | `certificate did not parse to its end` | Reported as a warning, not a failure. See below | no |
 | `its holder withdrew this certificate` | A revocation over the **whole certificate**: every key in it is retired, not just the encryption subkey | no |
-| `its holder withdrew this encryption subkey` | Only the encryption subkey is withdrawn; the certificate itself still stands | no |
-| `key has expired` | The holder time-boxed the subkey and that date has passed | no |
+| `the certificate has no encryption subkey left to decrypt with` | Its only encryption subkey has expired or been revoked, and its details could not be read. The rest of the message says which | no |
 | `message is not addressed to this certificate` | Every recipient was named, and none was you | no, unless the message also carried hidden recipients |
 | `malformed message` | Not readable as OpenPGP | no |
 | `message is larger than this will decrypt` (before decryption) | The message itself exceeds the 128 MiB bound | no |

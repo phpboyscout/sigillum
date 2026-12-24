@@ -540,3 +540,47 @@ func TestCheckFlagsNamesBothMissingFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestAcceptRecipient(t *testing.T) {
+	t.Parallel()
+
+	known := openpgp.Recipient{Fingerprint: [20]byte{1}}
+	broken := errors.New("not a certificate")
+
+	for name, tc := range map[string]struct {
+		recipient openpgp.Recipient
+		standing  error
+		refused   error
+		warned    bool
+	}{
+		"in service":                        {recipient: known},
+		"expired, subkey returned":          {recipient: known, standing: encryption.ErrExpired, warned: true},
+		"revoked, subkey returned":          {recipient: known, standing: encryption.ErrRevoked, warned: true},
+		"expired, no subkey returned":       {standing: encryption.ErrExpired, refused: ErrNoUsableSubkey},
+		"revoked, no subkey returned":       {standing: encryption.ErrRevoked, refused: ErrNoUsableSubkey},
+		"not a certificate, keeps its name": {standing: broken, refused: broken},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var log recordingWarner
+
+			got, err := acceptRecipient(&log, tc.recipient, tc.standing)
+			if !errors.Is(err, tc.refused) || (tc.refused == nil && err != nil) {
+				t.Fatalf("error = %v, want %v", err, tc.refused)
+			}
+
+			if tc.refused != nil && !errors.Is(err, tc.standing) {
+				t.Errorf("error %v does not carry its reason, %v", err, tc.standing)
+			}
+
+			if tc.refused == nil && got.Fingerprint != tc.recipient.Fingerprint {
+				t.Errorf("recipient = %v, want %v", got, tc.recipient)
+			}
+
+			if warned := log.String() != ""; warned != tc.warned {
+				t.Errorf("warned = %v, want %v: %s", warned, tc.warned, log.String())
+			}
+		})
+	}
+}
