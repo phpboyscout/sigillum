@@ -115,6 +115,13 @@ the old address's bytes are pinned, as a canary might pin them, changing them
 also breaks that pin. The tree is fully reproducible
 from the `.asc` files, so there is no manual surgery on the host.
 
+**Keep a retired key in the tree, and don't publish a revocation for it.** Tools
+built on [`go/signing-openpgp/verify`](https://gitlab.com/phpboyscout/go/signing-openpgp)
+refuse every release a revoked key signed, however old. From v0.2.1 of that library,
+a revocation published only in the directory is enough. The reason in the
+revocation makes no difference: "retired" and "superseded" do the same as
+"compromised". Revoke a key only if it was stolen, or you can't rule that out.
+
 ## What WKD does not cover
 
 WKD publishes **OpenPGP** keys. The minisign public keys that cargo-binstall and

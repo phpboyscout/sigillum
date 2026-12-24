@@ -51,9 +51,12 @@ release, and update a rotation-capable binary to it.
 
 ## Rotate to a new release key
 
-A scheduled rotation adds the new key. The old key stays trusted until a later
-manifest revokes it, so releases signed with either verify while the change rolls
-out.
+A scheduled rotation adds the new key. The old key stays trusted, so releases
+signed with either verify.
+
+**Don't revoke the old key once you have moved off it.** A revoke refuses every
+release that key ever signed. Stop signing with it, and keep it published and
+embedded.
 
 ```bash
 sigillum keys rotate --reason scheduled --not-after 2027-11-18T00:00:00Z \
@@ -69,8 +72,12 @@ next release with the new key.
 ## Respond to a compromise
 
 A compromise revokes the stolen key, and adds a replacement if one is not already
-trusted. `--revoke` takes the fingerprint, and `@<time>` sets when the key stopped
+trusted. `--revoke` takes the fingerprint. `@<time>` records when the key stopped
 being trustworthy. Without it, `since` is the time of the run.
+
+**A revoke refuses every release the key ever signed, whatever date you give.** The
+date is a record only. So revoke a key only if it was stolen, or you can't rule
+that out. A key you have only lost needs a replacement, not a revoke.
 
 ```bash
 sigillum keys rotate --reason compromise --not-after 2027-11-18T00:00:00Z \
