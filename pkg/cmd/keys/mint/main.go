@@ -32,6 +32,10 @@ func RunMint(cmd *cobra.Command, p *props.Props, opts *MintOptions, _ []string) 
 		return errors.New(`--output "-" (stdout) is not supported; pass a file path`)
 	}
 
+	if err := signcmd.RefuseOutputOverKey(opts.Output, opts.KeyID); err != nil {
+		return err //nolint:wrapcheck // names the flags already
+	}
+
 	signer, err := backend.NewSigner(cmd.Context(), opts.KeyID)
 	if err != nil {
 		return errors.Wrap(err, "constructing signer")

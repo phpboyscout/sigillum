@@ -38,7 +38,7 @@ func signOpenPGP(cmd *cobra.Command, log logger.Logger, opts *SignOptions, input
 		output = input + ".sig"
 	}
 
-	if err := refuseSigningOverInput(output, input); err != nil {
+	if err := refuseSigningOverInputs(output, input, opts); err != nil {
 		return err
 	}
 

@@ -17,6 +17,7 @@ import (
 	"gitlab.com/phpboyscout/go/signing-openpgp/openpgpkey"
 	"gitlab.com/phpboyscout/go/signing/keyfile"
 
+	"gitlab.com/phpboyscout/sigillum/internal/opdest"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/keys/mint"
@@ -244,4 +245,17 @@ func TestRunMint_RefusesABackendFlagBesideANamedInstance(t *testing.T) {
 	err := runMint(t, signtest.Props(), "--backend", "aws-kms:prod", "--kms-region", "eu-west-1", "--output", out)
 	require.ErrorContains(t, err, `--kms-region configures the default "aws-kms" backend, not the named instance "aws-kms:prod"`)
 	assert.NoFileExists(t, out)
+}
+
+func TestRunMint_RefusesToWriteOverTheKey(t *testing.T) {
+	registerRSA(t)
+
+	key := signtest.WriteFile(t, t.TempDir(), "key.pem", "the private key")
+
+	err := runMint(t, signtest.Props(), "--backend", fakeBackend, "--key-id", key, "--output", key, "--force")
+	require.ErrorIs(t, err, opdest.ErrOutputOverInput)
+
+	kept, err := os.ReadFile(key)
+	require.NoError(t, err)
+	assert.Equal(t, "the private key", string(kept))
 }

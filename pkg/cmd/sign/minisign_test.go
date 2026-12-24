@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 
 	minisign "gitlab.com/phpboyscout/go/signing-minisign"
 
+	"gitlab.com/phpboyscout/sigillum/internal/opdest"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"
 )
@@ -206,4 +208,42 @@ func TestRunSign_SignsAFileNamedLikeTheImageSubcommand(t *testing.T) {
 
 	_, parsed := readSignature(t, "image.minisig")
 	assert.Equal(t, key.KeyID, parsed.KeyID)
+}
+
+func TestRunSign_RefusesToWriteOverAKey(t *testing.T) {
+	for name, tc := range map[string]struct {
+		format string
+		target func(r signRequest) string
+	}{
+		"minisign private key": {signcmd.FormatMinisign, func(r signRequest) string { return r.keyID }},
+		"openpgp private key":  {signcmd.FormatOpenPGP, func(r signRequest) string { return r.keyID }},
+		"openpgp public key":   {signcmd.FormatOpenPGP, func(r signRequest) string { return r.publicKey }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req, _ := minisignFixture(t)
+			dir := t.TempDir()
+			req.format = tc.format
+			req.keyID = signtest.WriteFile(t, dir, "key.pem", "the private key")
+
+			if tc.format == signcmd.FormatOpenPGP {
+				req.publicKey = signtest.WriteFile(t, dir, "key.asc", "the public key")
+			}
+
+			target := tc.target(req)
+			before, err := os.ReadFile(target)
+			require.NoError(t, err)
+
+			link := filepath.Join(dir, "link")
+			require.NoError(t, os.Symlink(target, link))
+
+			for _, output := range []string{target, link} {
+				req.output = output
+				require.ErrorIs(t, runSign(t, req), opdest.ErrOutputOverInput)
+			}
+
+			after, err := os.ReadFile(target)
+			require.NoError(t, err)
+			assert.Equal(t, before, after)
+		})
+	}
 }

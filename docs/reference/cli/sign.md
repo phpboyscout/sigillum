@@ -94,6 +94,7 @@ would leave you believing something was in play that was not.
 | `--format minisign --backend local` with the same file | The same error, with only the `--private-format pem` hint |
 | `--format minisign` with an RSA key | `minisign requires an Ed25519 signing key, but --key-id resolved to *rsa.PublicKey; RSA keys sign the OpenPGP manifest path (--format openpgp) instead` |
 | `--output` naming the input file | `refusing to write signature to "art.txt" which equals the input path "art.txt"` |
+| `--output` naming the `--key-id` file or the `--public-key` file, or a link to either | `--output names a file this command is reading: it resolves to key.pem, which is also --key-id` |
 
 The first three refusals follow from the formats. A minisign signature carries
 its own key identifier, so its identity comes from `--backend` and `--key-id`,

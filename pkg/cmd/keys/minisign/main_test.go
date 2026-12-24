@@ -17,6 +17,7 @@ import (
 	libminisign "gitlab.com/phpboyscout/go/signing-minisign"
 	"gitlab.com/phpboyscout/go/signing/keyfile"
 
+	"gitlab.com/phpboyscout/sigillum/internal/opdest"
 	"gitlab.com/phpboyscout/sigillum/internal/signcmd"
 	"gitlab.com/phpboyscout/sigillum/internal/signtest"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/keys/minisign"
@@ -179,4 +180,16 @@ func TestNewCmdMinisign_IsNotAnMCPTool(t *testing.T) {
 	cmd := minisign.NewCmdMinisign(signtest.Props())
 
 	assert.Equal(t, setup.MCPExposureExcluded, setup.MCPExposureOf(cmd.Command))
+}
+
+func TestRunMinisign_RefusesToWriteOverTheKey(t *testing.T) {
+	registerEd25519(t)
+
+	key := signtest.WriteFile(t, t.TempDir(), "key.pem", "the private key")
+
+	require.ErrorIs(t, runMinisign(t, "--key-id", key, "--output", key, "--force"), opdest.ErrOutputOverInput)
+
+	kept, err := os.ReadFile(key)
+	require.NoError(t, err)
+	assert.Equal(t, "the private key", string(kept))
 }

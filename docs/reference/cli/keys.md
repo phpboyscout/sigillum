@@ -199,6 +199,7 @@ underlying key.
 |---|---|
 | Ed25519 key | `minting armored public key: got ed25519.PublicKey: unsupported key type: only RSA is supported` |
 | `--output -` | `--output "-" (stdout) is not supported; pass a file path` |
+| `--output` naming the `--key-id` file, or a link to it | `--output names a file this command is reading: it resolves to key.pem, which is also --key-id` |
 | Output exists, no `--force` | `writing output: "release.asc" (pass --force to overwrite): output file already exists` |
 
 Stdout is refused because the armored bytes would interleave with log lines.
@@ -296,6 +297,7 @@ same key produces the same output on any machine. Re-derive rather than store.
 | Situation | Message |
 |---|---|
 | Non-Ed25519 key | `minisign requires an Ed25519 signing key, but --key-id resolved to *rsa.PublicKey; RSA keys sign the OpenPGP manifest path (--format openpgp) instead` |
+| `--output` naming the `--key-id` file, or a link to it | `--output names a file this command is reading: it resolves to key.pem, which is also --key-id` |
 | `--output` exists, no `--force` | `writing artefact.pub: "artefact.pub" (pass --force to overwrite): output file already exists` |
 
 ---
