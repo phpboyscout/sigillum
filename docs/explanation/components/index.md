@@ -8,8 +8,8 @@ authors: [Matt Cockayne <matt@phpboyscout.uk>]
 
 # Components & architecture
 
-On the signing side sigillum is a thin command layer. It owns the `sign` and
-`keys` commands and ships the backends, but it does not implement signing.
+On the signing side sigillum is a thin command layer. It owns the `sign`,
+`keys` and `revoke` commands and ships the backends, but it does not implement signing.
 The decryption side is not empty: `internal/openpgp` holds the code that reads
 an OpenPGP message, which exists nowhere upstream. Everything else of substance
 lives in upstream modules.
@@ -31,6 +31,10 @@ sigillum  (this repo: a gtb-generated CLI)
    │     │     minisign keys and signatures
    │     └─ gitlab.com/phpboyscout/go/signing-trust
    │           the manifest that rotates release keys
+   │
+   ├─ revoke
+   │     └─ gitlab.com/phpboyscout/go/signing-trust/revocation
+   │           signed revocation lists
    │
    ├─ sign image
    │     └─ gitlab.com/phpboyscout/go/signing-sigstore
@@ -61,12 +65,13 @@ writer (`openpgpkey`), and verification (`verify`).
 `crypto.Signer` from the same registry, so an image is signed by the same
 backends as a file, and it pushes the signature in both cosign forms.
 
-**sigillum** owns the commands. Its root attaches four top-level commands from
-its own `pkg/cmd`: `sign`, `keys`, `decrypt` and `certificate`. From
+**sigillum** owns the commands. Its root attaches five top-level commands from
+its own `pkg/cmd`: `sign`, `keys`, `revoke`, `decrypt` and `certificate`. From
 `pkg/cmd/root/cmd.go`:
 
 ```go
-rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p))
+rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p),
+	revoke.NewCmdRevoke(p))
 ```
 
 The signing commands share `internal/signcmd`. It turns each backend's settings

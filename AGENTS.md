@@ -100,7 +100,7 @@ handles keys and signatures, so the keys-and-signing traps matter more than most
 - **There is no verify command, on purpose.** Do not add a `verify` subcommand,
   and do not describe sigillum as a verification tool. Its description is in
   three places that must agree: `pkg/cmd/root/cmd.go`, `.gtb/manifest.yaml` and
-  `zensical.toml`.
+  `zensical.toml`. A test checks that they do.
 - **One key cannot serve both signature formats.** `openpgp` needs an RSA key;
   `minisign` needs an Ed25519 key. `keys mint` inherits the RSA-only constraint
   (it builds an OpenPGP entity). The cause is upstream and structural: go-crypto's

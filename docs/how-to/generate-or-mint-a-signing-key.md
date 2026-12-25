@@ -15,7 +15,7 @@ identifies your signing key:
   development, air-gapped signing, or a rotation-authority key.
 - **`keys mint`** derives the armored public key from a private key that
   *already exists* elsewhere (an AWS KMS key, or a local PEM). The private half
-  never leaves its HSM/KMS.
+  stays in KMS, or in the PEM file.
 
 Both produce the same kind of `release.asc`: the identity source you pass to
 [`sigillum sign --public-key`](sign-a-release-artefact.md) and publish via

@@ -112,7 +112,7 @@ That key belongs to the
 
 The backend does not decrypt encrypted PEMs. Protect
 the key file with filesystem-level encryption (LUKS, `age`) or use the `aws-kms`
-backend so the key never leaves the HSM.
+backend so the key never leaves KMS.
 
 ## Dual-sign during key rotation (`--append`)
 

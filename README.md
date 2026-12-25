@@ -70,9 +70,10 @@ in [`docs/explanation/what-sigillum-does-not-do.md`](docs/explanation/what-sigil
 
 ## Architecture
 
-The signing logic is upstream in the `go/signing` family of modules, and sigillum adds none of its
-own: its `sign` and `keys` commands are the command line over that library. The
-encryption side is different. The cryptographic primitives and the
+The signing logic is upstream in the `go/signing` family of modules, and sigillum
+adds none of its own: its `sign`, `keys` and `revoke` commands are the command
+line over those modules. The encryption side is different. The cryptographic
+primitives and the
 certificate assembler are upstream in `go/encryption`, but reading an OpenPGP
 message for `decrypt` (the framing, the
 walk over recipients, the size and compression bounds) lives in sigillum's
@@ -80,11 +81,15 @@ walk over recipients, the size and compression bounds) lives in sigillum's
 
 ```
 sigillum
-   ├─ sign, keys      →  go/signing  (+ openpgpkey, minisign, keysite, verify)
-   │   (sigillum's own pkg/cmd)   (all signing & verification logic)
-   ├─ sign image      →  go/signing-sigstore  (cosign signature + Sigstore bundle)
-   │       ├─ go/signing-aws-kms   AWS KMS backend   (blank-imported)
-   │       └─ go/signing/local     local PEM backend (blank-imported)
+   ├─ sign, keys      →  go/signing-openpgp   OpenPGP keys, signatures and WKD
+   │                     go/signing-minisign  minisign keys and signatures
+   ├─ keys rotate,    →  go/signing-trust     rotation manifests and
+   │  revoke                                  revocation lists
+   ├─ sign image      →  go/signing-sigstore  cosign signature + Sigstore bundle
+   │   (all sigillum's own pkg/cmd)
+   │       └─ all through  go/signing      backend registry, key files, keys site
+   │           ├─ go/signing-aws-kms   AWS KMS backend   (blank-imported)
+   │           └─ go/signing/local     local PEM backend (blank-imported)
    │
    ├─ decrypt         →  internal/openpgp  →  go/encryption
    │                      (message reading)     (certificate assembly and parsing,
@@ -99,12 +104,14 @@ registries. Signing needs a key that signs, decryption needs one that performs
 ECDH key agreement, and `--backend` selects from whichever registry the command
 uses.
 
-- **`go/signing`** holds all signing and verification logic.
-- **`sign` and `keys`** live in sigillum's own `pkg/cmd`. They parse flags,
-  resolve the backend and call `go/signing`, or `go/signing-sigstore` for
-  `sign image`. Each backend describes its own
-  settings, and the commands turn those into flags, so a backend that is not
-  compiled in contributes none.
+- **`go/signing`** holds the backend registry, the key-file writer and the
+  keys-site writer. `go/signing-openpgp`, `go/signing-minisign`,
+  `go/signing-sigstore` and `go/signing-trust` each hold the logic for their own
+  format.
+- **`sign`, `keys` and `revoke`** live in sigillum's own `pkg/cmd`. They parse
+  flags, resolve the backend and call the module for the format. Each backend
+  describes its own settings, and the commands turn those into flags, so a
+  backend that is not compiled in contributes none.
 - **`go/encryption`** holds the OpenPGP certificate assembler and parser, the
   RFC 6637 key derivation and the AES key unwrap. The `decrypt` and
   `certificate` commands live in sigillum's own `pkg/cmd` rather than upstream,
