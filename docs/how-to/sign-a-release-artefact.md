@@ -144,7 +144,8 @@ the releases it signed.
 
 The [`go/signing-openpgp/verify`](https://gitlab.com/phpboyscout/go/signing-openpgp)
 library, which our tools use to update themselves, skips a signature from a key
-it doesn't know. Either key is enough there.
+it doesn't know. Either key is enough there, as long as every signature in the
+file uses SHA-256 or stronger and there are no more than 16.
 
 ## Verify
 

@@ -66,7 +66,7 @@ ASCII-armored OpenPGP detached signature to --output (or <input>.sig
 by default).
 
 The private key never leaves the backend — the signing operation is
-one round-trip to the HSM/KMS via the crypto.Signer interface.
+one round-trip to the key service via the crypto.Signer interface.
 
 --public-key points at the armored OpenPGP public-key file (a .asc
 previously produced by 'keys mint' and published via WKD /
