@@ -26,7 +26,7 @@ require (
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.13
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.4
 	gitlab.com/phpboyscout/go/signing-openpgp v0.2.2
-	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
+	gitlab.com/phpboyscout/go/signing-sigstore v0.1.2
 	gitlab.com/phpboyscout/go/signing-trust v0.3.1
 	golang.org/x/term v0.49.0
 )

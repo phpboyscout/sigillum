@@ -471,8 +471,8 @@ gitlab.com/phpboyscout/go/signing-minisign v0.1.4 h1:30z994Uk7n9EEbinmsoim43WVkD
 gitlab.com/phpboyscout/go/signing-minisign v0.1.4/go.mod h1:zGCgTJt6VHl5D7Eo8nF+gpo1KNjMO5RcNlJeUJyFwcY=
 gitlab.com/phpboyscout/go/signing-openpgp v0.2.2 h1:tTiOJjwWHleAkilAvoNAjpQUvoYsFkGwZHYj4Jzd4LQ=
 gitlab.com/phpboyscout/go/signing-openpgp v0.2.2/go.mod h1:E1kB3B5wjhk7pAM3byJtpDPoEataRsTsONrj3uaY0R4=
-gitlab.com/phpboyscout/go/signing-sigstore v0.1.1 h1:zf0ac+rfTZNT/Uqn502x7z28FQIwaDlc6KZixANqrLQ=
-gitlab.com/phpboyscout/go/signing-sigstore v0.1.1/go.mod h1:rQ5PDoExCqv3DJfq8EIDdZdg5RDbbaSqtYfe1AWw870=
+gitlab.com/phpboyscout/go/signing-sigstore v0.1.2 h1:mWF5CVKvWRGnSFcYM2i8mTX4oCjzDES/SCHxVzLwANM=
+gitlab.com/phpboyscout/go/signing-sigstore v0.1.2/go.mod h1:sme7K0RzPqAlZzjsqIsaS1rVnBsQcVTD71T8GrH6WKU=
 gitlab.com/phpboyscout/go/signing-trust v0.3.1 h1:2UutF2TLJ+rtoNuCeqKCoeRtUddrbZVz2lIGFdNm1ck=
 gitlab.com/phpboyscout/go/signing-trust v0.3.1/go.mod h1:virJCPEQ5mt9OSvLVp3Y2EYUhqrd9emQAyBMpt0xqdM=
 gitlab.com/phpboyscout/go/tls v0.2.4 h1:bQU1xOG3A7FyDpZ0SMgjquCW5lslzgDz8z6LmOe2Wiw=
