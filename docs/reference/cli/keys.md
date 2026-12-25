@@ -453,8 +453,10 @@ not after  2027-11-18T00:00:00Z
 authority  RWRMTCwy9KhAalReu2jRMWyIaqAUrtkEgFZIA9FHNBZzyaQ089+PxvIG
 ```
 
-If this run revokes a fingerprint that is neither an `--anchor` key nor in the
-previous manifest, it is refused, and nothing is written. A wrong fingerprint
+If this run revokes a fingerprint that is neither an `--anchor` key nor a key the
+previous manifest added, it is refused, and nothing is written. That includes one
+the previous manifest already revokes, because it may have been mistyped then
+too. Leave `--revoke` out to carry an earlier revoke forward. A wrong fingerprint
 leaves the key you meant trusted, so the refusal names the closest key it knows.
 With `--allow-unknown-key` the files are written, and a warning on standard error
 names the fingerprint after everything else. Without `--anchor` nothing is

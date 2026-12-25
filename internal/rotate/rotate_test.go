@@ -579,3 +579,33 @@ func TestBuild_NotesARepeatedRevokeWhoseNewDateIsNotUsed(t *testing.T) {
 		})
 	}
 }
+
+func TestBuild_ARepeatedRevokeOfAnUnknownKeyIsStillUnknown(t *testing.T) {
+	t.Parallel()
+
+	a := newAuthority(t)
+	v1, v2, stranger := newReleaseKey(t, "v1"), newReleaseKey(t, "v2"), newReleaseKey(t, "stranger")
+
+	first := compromise()
+	first.Add = []KeyFile{{Name: "v2.asc", Armored: v2.armored}}
+	first.Revoke = []Revocation{{Fingerprint: stranger.fingerprint}}
+	manifest, signature := issue(t, a, first)
+
+	req := compromise()
+	req.Previous = &Previous{Manifest: manifest, Signature: signature}
+	req.Anchors = [][]byte{v1.armored}
+
+	_, notes, err := Build(req, a.public)
+	require.NoError(t, err, "an earlier revoke is carried without being asked about again")
+	assert.Empty(t, notes.Unmatched)
+
+	req.Revoke = []Revocation{{Fingerprint: strings.ToLower(stranger.fingerprint)}}
+	_, _, err = Build(req, a.public)
+	require.ErrorIs(t, err, ErrUnknownKey)
+	require.ErrorContains(t, err, "and the previous manifest already revokes it")
+
+	req.AllowUnknownKey = true
+	_, notes, err = Build(req, a.public)
+	require.NoError(t, err)
+	assert.Equal(t, []string{stranger.fingerprint}, notes.Unmatched)
+}

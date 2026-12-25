@@ -147,35 +147,46 @@ func Build(req Request, authority string) (trust.RotationManifest, Notes, error)
 		return m, Notes{}, err
 	}
 
-	notes, err := checkRevokesAreKnown(m, req, carried, knownKeys(prev, agreed))
+	notes, err := checkRevokesAreKnown(req, carried, knownKeys(prev, agreed))
 	notes.KeptDates = keptDates
 
 	return m, notes, err
 }
 
-// checkRevokesAreKnown refuses a fresh revoke of an unknown key, or notes it
+// checkRevokesAreKnown refuses this run's revoke of an unknown key, or notes it
 // when the operator allows it or gave no anchors to check against.
-func checkRevokesAreKnown(m trust.RotationManifest, req Request, carried Carried, known []string) (Notes, error) {
+func checkRevokesAreKnown(req Request, carried Carried, known []string) (Notes, error) {
+	unmatched, err := unmatchedRevokes(req.Revoke, known)
+	if err != nil {
+		return Notes{}, err
+	}
+
 	notes := Notes{
 		Carried:      carried,
-		Unmatched:    unmatchedRevokes(m, carried, known),
+		Unmatched:    unmatched,
 		AnchorsKnown: len(req.Anchors) > 0,
 	}
 
 	if notes.AnchorsKnown && len(notes.Unmatched) > 0 && !req.AllowUnknownKey {
-		return Notes{}, unknownKeyError(notes.Unmatched, known)
+		return Notes{}, unknownKeyError(notes.Unmatched, known, carried)
 	}
 
 	return notes, nil
 }
 
-func unknownKeyError(unmatched, known []string) error {
+func unknownKeyError(unmatched, known []string, carried Carried) error {
 	problems := make([]string, 0, len(unmatched))
 
 	for _, fp := range unmatched {
 		closest, differ := closestKey(fp, known)
-		problems = append(problems, fmt.Sprintf("--revoke %s: the closest known key is %s (%d of %d characters differ)",
-			fp, closest, differ, len(fp)))
+		problem := fmt.Sprintf("--revoke %s: the closest known key is %s (%d of %d characters differ)",
+			fp, closest, differ, len(fp))
+
+		if carried[fp] {
+			problem += ", and the previous manifest already revokes it"
+		}
+
+		problems = append(problems, problem)
 	}
 
 	return errors.Wrapf(ErrUnknownKey,
@@ -226,17 +237,23 @@ func knownKeys(prev *trust.RotationManifest, anchors *verify.TrustSet) []string 
 	return known
 }
 
-// unmatchedRevokes returns the keys m revokes afresh that are not in known.
-func unmatchedRevokes(m trust.RotationManifest, carried Carried, known []string) []string {
+// unmatchedRevokes returns the keys asked for that are not in known. One the
+// previous manifest already revokes counts too: it may have been mistyped then.
+func unmatchedRevokes(asked []Revocation, known []string) ([]string, error) {
 	var unmatched []string
 
-	for _, r := range m.Revoke {
-		if !carried[r.Fingerprint] && !slices.Contains(known, strings.ToUpper(r.Fingerprint)) {
-			unmatched = append(unmatched, r.Fingerprint)
+	for _, r := range asked {
+		fp, err := normalise(r.Fingerprint)
+		if err != nil {
+			return nil, err
+		}
+
+		if !slices.Contains(known, strings.ToUpper(fp)) && !slices.Contains(unmatched, fp) {
+			unmatched = append(unmatched, fp)
 		}
 	}
 
-	return unmatched
+	return unmatched, nil
 }
 
 func readPrevious(req Request, authority string) (*trust.RotationManifest, error) {
