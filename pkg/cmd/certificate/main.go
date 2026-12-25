@@ -93,7 +93,7 @@ func RunCertificate(ctx context.Context, p *props.Props, opts *CertificateOption
 
 	p.GetLogger().Debug("assembling", "backend", service.Name(), "created", created)
 
-	der, err := assemble(opts, created, subkey, signer, p.GetLogger())
+	der, err := assemble(opts, created, subkey, signer, time.Now, p.GetLogger())
 	if err != nil {
 		return err
 	}
@@ -132,6 +132,7 @@ func assemble(
 	created time.Time,
 	subkey certificate.ECDHPublicKey,
 	signer crypto.Signer,
+	now func() time.Time,
 	log interface {
 		Info(msg string, args ...any)
 	},
@@ -150,7 +151,7 @@ func assemble(
 		return nil, err
 	}
 
-	return der, checkUsable(der, time.Now())
+	return der, checkUsable(der, now())
 }
 
 // reproducibilityOptions turns --signed-at and --reproducible into the assembly
