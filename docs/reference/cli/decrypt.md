@@ -189,6 +189,7 @@ the tool has no standing to decide about:
 | `decrypting with a withdrawn certificate` | The holder has revoked the certificate, or it has expired. The key still opens messages sent before that | Carry on with old reports. Publish a current certificate for new ones |
 | `a later encryption subkey was refused, so this is not the newest one` | A newer encryption subkey exists but could not be used: its binding did not verify, it was buried under too many signatures, or its own parameters were rejected. The subkey actually used is an earlier, valid one | Re-fetch the certificate. If the newer subkey is genuine, the holder has rotated and this run used the key they have stopped using |
 | `the message is signed, and decrypt does not check signatures` | The sender signed the report. sigillum has not checked the signature, so it says nothing about who wrote it | Confirm the sender another way before relying on who they say they are |
+| `the message may be signed, because what follows the report could not all be read` | The message holds more after the report than sigillum reads, or damaged data, so a signature could be there unseen | Confirm the sender another way, as for a signed report |
 
 None of the certificate warnings refuses it, on purpose. A revocation-shaped packet costs
 nothing to append to a published certificate and nothing verifies it before it

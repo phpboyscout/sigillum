@@ -516,57 +516,17 @@ const maxPacketsInspected = 64
 // compressed packet in front of the real literal data made the report
 // unreadable. Exhausting a nested source now pops to its parent by construction.
 func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
-	// Total descents, not the live stack depth: a message with several sibling
-	// compressed packets is as expensive to walk as one nested that deep, so the
-	// bound counts every descent. Held here rather than taken from the walk's
-	// Tally.Depth, which is the live depth, so the semantics the test pins are
-	// preserved.
-	descents := 0
+	w := literalWalk{spent: spent, out: out}
 
-	// The walk goes on past the report, because a signature may follow it.
-	found := false
-
-	err := packetwalk.Walk(newGCSource(spent.meter(body)), packetwalk.Limits{Steps: maxPacketsInspected},
-		func(pkt packet.Packet, _ packetwalk.Tally) packetwalk.Step[packet.Packet] {
-			switch typed := pkt.(type) {
-			case *packet.Compressed:
-				descents++
-				if descents > maxCompressionDepth {
-					return packetwalk.Stop[packet.Packet](fmt.Errorf(
-						"%w: message nests compressed packets more than %d deep",
-						ErrMalformedMessage, maxCompressionDepth))
-				}
-
-				// Replaced in the packet too, so that draining it is metered.
-				inner := spent.meter(typed.Body)
-				typed.Body = inner
-
-				return packetwalk.Descend[packet.Packet](newGCSource(inner))
-			case *packet.LiteralData:
-				if found {
-					return packetwalk.Skip[packet.Packet]()
-				}
-
-				if err := copyBounded(out, typed.Body); err != nil {
-					return packetwalk.Stop[packet.Packet](err)
-				}
-
-				found = true
-
-				return packetwalk.Skip[packet.Packet]()
-			default:
-				// A signature, a marker, or anything else that is neither: stepped over. The
-				// gcSource drains its body before the next read, so a streaming
-				// packet skipped here does not desync the reader.
-				return packetwalk.Skip[packet.Packet]()
-			}
-		},
+	err := packetwalk.Walk(newGCSource(spent.meter(body)), packetwalk.Limits{Steps: maxPacketsInspected}, w.step,
 		packetwalk.Outcomes[error]{
-			// Never reached: nothing above settles.
+			// Never reached: nothing in step settles.
 			Settled: func() error { return nil },
 
-			// The stream ended with no literal in it.
+			// The stream ended, which is an error only with no literal in it.
 			Exhausted: func() error {
+				w.reachedEnd = true
+
 				return fmt.Errorf("%w: no literal data inside the encrypted packet", ErrMalformedMessage)
 			},
 
@@ -584,7 +544,11 @@ func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 
 	// Whatever ended the walk after the report, the report itself was read. The
 	// integrity check still covers every octet of the message.
-	if found {
+	if w.found {
+		if !w.reachedEnd {
+			spent.signature = max(spent.signature, SignaturePossible)
+		}
+
 		return nil
 	}
 
@@ -594,6 +558,66 @@ func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 	}
 
 	return err
+}
+
+// literalWalk is what copyLiteral remembers between packets.
+type literalWalk struct {
+	spent *allowance
+	out   io.Writer
+
+	// descents counts every descent, not the live stack depth: a message with
+	// several sibling compressed packets is as expensive to walk as one nested
+	// that deep. So it is held here and not taken from the walk's Tally.Depth.
+	descents int
+
+	// found is set once the report is written. The walk goes on past it, because
+	// a signature may follow.
+	found bool
+
+	// reachedEnd is set when every packet was read.
+	reachedEnd bool
+}
+
+func (w *literalWalk) step(pkt packet.Packet, _ packetwalk.Tally) packetwalk.Step[packet.Packet] {
+	switch typed := pkt.(type) {
+	case *packet.Compressed:
+		return w.descend(typed)
+	case *packet.LiteralData:
+		if w.found {
+			return packetwalk.Skip[packet.Packet]()
+		}
+
+		if err := copyBounded(w.out, typed.Body); err != nil {
+			return packetwalk.Stop[packet.Packet](err)
+		}
+
+		w.found = true
+	}
+
+	// A signature, a marker, or anything else is stepped over. The gcSource
+	// drains its body before the next read, so a streaming packet skipped here
+	// does not desync the reader.
+	return packetwalk.Skip[packet.Packet]()
+}
+
+func (w *literalWalk) descend(compressed *packet.Compressed) packetwalk.Step[packet.Packet] {
+	// Not worth decompressing only to look for a signature.
+	if w.found {
+		return packetwalk.Stop[packet.Packet](errNotRead)
+	}
+
+	w.descents++
+	if w.descents > maxCompressionDepth {
+		return packetwalk.Stop[packet.Packet](fmt.Errorf(
+			"%w: message nests compressed packets more than %d deep",
+			ErrMalformedMessage, maxCompressionDepth))
+	}
+
+	// Replaced in the packet too, so that draining it is metered.
+	inner := w.spent.meter(compressed.Body)
+	compressed.Body = inner
+
+	return packetwalk.Descend[packet.Packet](newGCSource(inner))
 }
 
 // copyBounded writes a literal packet's body to out, refusing more than
@@ -631,6 +655,9 @@ const maxWork = 4 * maxMessage
 // can't put right.
 var errOutput = errors.New("writing plaintext")
 
+// errNotRead ends the walk at a compressed packet after the report.
+var errNotRead = errors.New("compressed data after the report was not read")
+
 var errTooMuchWork = fmt.Errorf("%w: its session keys take too much work to try", ErrTooLarge)
 
 // allowance is what one message may still make this read.
@@ -644,8 +671,8 @@ type allowance struct {
 	// err is why reading was refused, kept because go-crypto can drop it.
 	err error
 
-	// signed records that the current candidate's body carries a signature.
-	signed bool
+	// signature records whether the current candidate's body carries one.
+	signature Signature
 }
 
 func newAllowance(ctx context.Context) *allowance {
@@ -653,7 +680,7 @@ func newAllowance(ctx context.Context) *allowance {
 }
 
 func (a *allowance) nextCandidate() {
-	a.overhead, a.err, a.signed = maxOverhead, nil, false
+	a.overhead, a.err, a.signature = maxOverhead, nil, SignatureAbsent
 }
 
 func (a *allowance) exhausted() bool { return a.work < 0 || a.ctx.Err() != nil }
@@ -766,7 +793,7 @@ func (s *gcSource) nextSupported() (packet.Packet, error) {
 
 		switch p.(type) {
 		case *packet.OnePassSignature, *packet.Signature:
-			s.level.spent.signed = true
+			s.level.spent.signature = SignaturePresent
 		}
 
 		if err != nil || !unsupported {

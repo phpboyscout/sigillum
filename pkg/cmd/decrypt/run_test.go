@@ -25,6 +25,8 @@ import (
 	"gitlab.com/phpboyscout/go/encryption/certificate"
 	_ "gitlab.com/phpboyscout/go/encryption/local"
 	"gitlab.com/phpboyscout/go/errors"
+
+	"gitlab.com/phpboyscout/sigillum/internal/openpgp"
 )
 
 const (
@@ -202,4 +204,16 @@ func TestRunDecryptReportsAnOutputItCouldNotSave(t *testing.T) {
 		Output:      filepath.Join(h.dir, "report.txt"),
 	}, []string{filepath.Join(h.dir, "report.pgp")})
 	require.ErrorIs(t, err, errDiskFull)
+}
+
+func TestWarnUnverifiedSaysWhenItCannotTell(t *testing.T) {
+	t.Parallel()
+
+	log := logger.NewBuffer()
+	warnUnverified(log, openpgp.SignaturePossible)
+
+	entries := log.Entries()
+	require.Len(t, entries, 1)
+	assert.Equal(t, "the message may be signed, because what follows the report could not all be read, "+
+		"and decrypt does not check signatures: don't take the sender's name as proof of who wrote it", entries[0].Message)
 }

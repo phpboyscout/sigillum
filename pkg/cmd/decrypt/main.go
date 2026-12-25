@@ -120,7 +120,7 @@ func RunDecrypt(ctx context.Context, p *props.Props, opts *DecryptOptions, args 
 
 	open := func(w io.Writer) error {
 		return openpgp.Decrypt(ctx, deriver, recipient, message, w,
-			openpgp.OnUnverifiedSignature(func() { warnUnverified(p.GetLogger()) }))
+			openpgp.OnUnverifiedSignature(func(s openpgp.Signature) { warnUnverified(p.GetLogger(), s) }))
 	}
 
 	if err := showReport(p.GetLogger(), out.Writer, termtext.IsTerminal(out.Writer), open); err != nil {
@@ -201,8 +201,13 @@ func showReport(log warner, out io.Writer, terminal bool, open func(io.Writer) e
 	return nil
 }
 
-func warnUnverified(log warner) {
-	log.Warn("the message is signed, and decrypt does not check signatures: " +
+func warnUnverified(log warner, signature openpgp.Signature) {
+	state := "the message is signed"
+	if signature == openpgp.SignaturePossible {
+		state = "the message may be signed, because what follows the report could not all be read"
+	}
+
+	log.Warn(state + ", and decrypt does not check signatures: " +
 		"don't take the sender's name as proof of who wrote it")
 }
 

@@ -116,12 +116,24 @@ func ReadRecipient(r io.Reader) (Recipient, Findings, error) {
 type Option func(*options)
 
 type options struct {
-	onSignature func()
+	onSignature func(Signature)
 }
 
+// Signature says whether a decrypted message was signed.
+type Signature int
+
+const (
+	// SignatureAbsent means the whole message was read and holds no signature.
+	SignatureAbsent Signature = iota
+	// SignaturePossible means what follows the report could not all be read.
+	SignaturePossible
+	// SignaturePresent means the message carries a signature.
+	SignaturePresent
+)
+
 // OnUnverifiedSignature calls notify when the decrypted message carries a
-// signature. [Decrypt] never checks one, so the caller must say so.
-func OnUnverifiedSignature(notify func()) Option {
+// signature, or may do. [Decrypt] never checks one, so the caller must say so.
+func OnUnverifiedSignature(notify func(Signature)) Option {
 	return func(o *options) { o.onSignature = notify }
 }
 
@@ -142,7 +154,7 @@ func Decrypt(
 		return fmt.Errorf("%w: no key service supplied", encryption.ErrMalformed)
 	}
 
-	set := options{onSignature: func() {}}
+	set := options{onSignature: func(Signature) {}}
 	for _, opt := range opts {
 		opt(&set)
 	}
@@ -157,13 +169,13 @@ func Decrypt(
 		return err
 	}
 
-	signed, err := openBody(ctx, candidates, rest, out)
+	signature, err := openBody(ctx, candidates, rest, out)
 	if err != nil {
 		return err
 	}
 
-	if signed {
-		set.onSignature()
+	if signature != SignatureAbsent {
+		set.onSignature(signature)
 	}
 
 	return nil
@@ -171,7 +183,7 @@ func Decrypt(
 
 // openBody writes out the message body with the first session key that opens it,
 // and reports whether the body carried a signature.
-func openBody(ctx context.Context, candidates []sessionCandidate, rest []byte, out io.Writer) (bool, error) {
+func openBody(ctx context.Context, candidates []sessionCandidate, rest []byte, out io.Writer) (Signature, error) {
 	// A candidate is only the answer once it opens the encrypted body. Unwrapping
 	// proved the PKESK internally valid, not that its key belongs to this message
 	// — a decoy anyone can mint unwraps to a key the body's integrity check
@@ -183,7 +195,7 @@ func openBody(ctx context.Context, candidates []sessionCandidate, rest []byte, o
 
 	data, err := protectedData(ctx, rest)
 	if err != nil {
-		return false, err
+		return SignatureAbsent, err
 	}
 
 	spent := newAllowance(ctx)
@@ -195,7 +207,7 @@ func openBody(ctx context.Context, candidates []sessionCandidate, rest []byte, o
 		}
 	}
 
-	return spent.signed, bodyErr
+	return spent.signature, bodyErr
 }
 
 // recoverSessionKey attempts the candidates in order and returns the first that

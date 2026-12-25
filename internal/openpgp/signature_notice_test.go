@@ -3,6 +3,7 @@ package openpgp_test
 import (
 	"bytes"
 	"io"
+	"slices"
 	"testing"
 
 	pgp "github.com/ProtonMail/go-crypto/openpgp"
@@ -34,10 +35,10 @@ func TestDecryptSaysWhenASignatureWasNotChecked(t *testing.T) {
 
 	for name, tc := range map[string]struct {
 		message []byte
-		notices int
+		notices []openpgp.Signature
 		fails   bool
 	}{
-		"signed":              {message: signed, notices: 1},
+		"signed":              {message: signed, notices: []openpgp.Signature{openpgp.SignaturePresent}},
 		"not signed":          {message: encryptTo(t, der, plaintext, false)},
 		"signed, but altered": {message: altered, fails: true},
 	} {
@@ -46,11 +47,11 @@ func TestDecryptSaysWhenASignatureWasNotChecked(t *testing.T) {
 
 			var (
 				got     bytes.Buffer
-				notices int
+				notices []openpgp.Signature
 			)
 
 			err := openpgp.Decrypt(t.Context(), deriver, recipient, bytes.NewReader(tc.message), &got,
-				openpgp.OnUnverifiedSignature(func() { notices++ }))
+				openpgp.OnUnverifiedSignature(func(s openpgp.Signature) { notices = append(notices, s) }))
 			if (err != nil) != tc.fails {
 				t.Fatalf("Decrypt: %v", err)
 			}
@@ -59,8 +60,8 @@ func TestDecryptSaysWhenASignatureWasNotChecked(t *testing.T) {
 				t.Errorf("recovered %q, want %q", got.String(), plaintext)
 			}
 
-			if notices != tc.notices {
-				t.Errorf("notified %d times, want %d", notices, tc.notices)
+			if !slices.Equal(notices, tc.notices) {
+				t.Errorf("notified of %v, want %v", notices, tc.notices)
 			}
 		})
 	}
