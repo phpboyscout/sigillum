@@ -113,7 +113,8 @@ Not with sigillum. It signs, and there is no `sigillum verify`. Use
 signatures and `cosign verify --key` for image signatures, or let the consumers
 do it: cargo-binstall and rtb-update both
 verify before installing. The reasoning, and the rest of the limits, are in
-[What sigillum does not do](explanation/what-sigillum-does-not-do.md).
+[What sigillum does not do](explanation/what-sigillum-does-not-do.md). If you
+need something else, see [Which signing tool?](explanation/which-signing-tool.md).
 
 ## Architecture at a glance
 

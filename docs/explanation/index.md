@@ -23,11 +23,13 @@ is built this way.
 - **[What sigillum does not do](what-sigillum-does-not-do.md)**: the limits.
   No verify command, no key algorithm that serves both signature formats, no
   encrypted private keys, no runtime backend selection, no configurable signing.
+- **[Which signing tool?](which-signing-tool.md)**: sigillum beside pgpkms,
+  kmspgp, relic, cosign and minisign, and when to choose one of them.
 
 ## Where should I start?
 
 - If you are trying to decide whether sigillum fits your pipeline, read
-  [Concepts](concepts/index.md) and then
+  [Which signing tool?](which-signing-tool.md) and then
   [What sigillum does not do](what-sigillum-does-not-do.md).
 - If something failed and you want to know whether it is meant to,
   [What sigillum does not do](what-sigillum-does-not-do.md) lists the refusals
