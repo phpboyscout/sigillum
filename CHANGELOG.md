@@ -1,5 +1,82 @@
 # Changelog
 
+## [v0.9.0](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.0)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.8.2...v0.9.0)
+
+### Notes
+
+- Signing an image again with `sigillum sign image` no longer downloads the signatures already there. A malformed signature image is refused with an error that names the problem.
+
+- `sigillum decrypt` warns that a message may be signed when it could not read everything after the report. The report is still recovered.
+
+- One good signature is enough for `sigillum update` only when every signature in the file uses an accepted hash (SHA-256 or stronger) and there are no more than 16.
+
+- `sigillum decrypt` opens a message sent to a certificate whose only encryption subkey has since expired or been revoked, and warns about it. It does not stop with an error, whatever another note in this release says. `--output -` on a terminal shows control characters as codes, just as leaving `--output` out does.
+
+- `keys rotate` also checks a `--revoke` that the previous manifest already holds. If it matches no known key, the key you meant is still trusted. To carry an earlier revoke forward, leave `--revoke` out.
+
+- `sigillum certificate` now checks the finished certificate and writes nothing if it can't be used. It also refuses a `--signed-at` in the future, because nobody could encrypt to that certificate until then.
+
+- `sigillum decrypt` now shows control characters as codes when it prints a report to a terminal. Pipes and `--output` still get the report exactly as sent.
+
+- `sigillum decrypt` now warns when a message is signed, because it does not check the signature. Don't take the sender's name as proof of who wrote it.
+
+- `sigillum decrypt` now stops with a clear error when a certificate's only encryption subkey has expired or been revoked and its details can't be read. Before, it said the message was addressed to somebody else.
+
+- `keys generate` and `keys mint` warn when the key is too weak for self-update to accept, which is RSA below 3072 bits.
+
+- `keys rotate` warns when a `--revoke` names a key that is already revoked from a different date. The first date stays.
+
+- `keys rotate` refuses a `--revoke` that matches no `--anchor` key and no key the previous manifest added. Pass `--allow-unknown-key` to go ahead anyway. Without `--anchor` it can't check, so it only warns.
+
+- `keys publish` refuses to move a published key out of `revoked`, or from `retired` to `active`. A job that republishes a retired or revoked key must pass that status. `sigillum update` accepts a release signed by two keys when either signature is good. Minisign signing refuses a file or project name that holds a tab or is not valid UTF-8. A signature or certificate that does not verify under the key that made it is no longer written.
+
+- New command, `sigillum revoke`. It signs a revocation list, so that installed copies of a tool stop trusting a plugin signing key, a plugin build or a version of the tool. It needs an Ed25519 key and a terminal.
+
+- `sign` now refuses an `--output` that is a symbolic link or a device such as `/dev/stdout`. It used to write through it. A run that fails also leaves the previous signature as it was.
+
+- `sign`, `keys mint` and `keys minisign` now refuse an `--output` that names the key they are using.
+
+- `keys minisign` is no longer an MCP tool. It still runs on the command line.
+
+- `decrypt` now stops when it cannot write the report. It could carry on with another key and leave the start of the report twice in the output.
+
+- `decrypt` now refuses a message that holds more than 1 MiB of data besides the report itself. No ordinary sender produces one.
+
+- `keys wkd` keeps the key of every email that shares a file name, accepts public keys only, and replaces each file whole. `keys publish` writes nothing when it refuses a key. `--backend local` reads the EC key file that `openssl ecparam -genkey` writes. `keys rotate` refuses to sign a manifest too large for a tool to read.
+
+### Features
+
+- **decrypt**: show control characters as codes on a terminal ([e8da004](https://gitlab.com/phpboyscout/sigillum/-/commit/e8da0041af2a6a2314093c4f7dfc45ca97b074f6))
+- **decrypt**: warn when a message carries a signature ([10bd07d](https://gitlab.com/phpboyscout/sigillum/-/commit/10bd07d18d69add24a500547bff38bba7e9f7272))
+- **keys**: refuse to revoke a fingerprint that matches no known key ([3df1283](https://gitlab.com/phpboyscout/sigillum/-/commit/3df12837ec8d2eb2bec90bc96923b9161adfc27a))
+- issue a signed plugin revocation list with revoke ([cc004ca](https://gitlab.com/phpboyscout/sigillum/-/commit/cc004ca3ea5058975e072dbcc4821736e6f98022))
+
+### Bug Fixes
+
+- **deps**: move to signing-sigstore v0.1.2 ([bc40ab3](https://gitlab.com/phpboyscout/sigillum/-/commit/bc40ab310d21c5354a8fbb500340fc6d88b34fcc))
+- **decrypt**: warn when the rest of a message could not be read ([87ff039](https://gitlab.com/phpboyscout/sigillum/-/commit/87ff0394eb5885a1031d9cec6826dd2428c8c645))
+- **decrypt**: drop an error that an expired subkey can no longer cause ([5c5c618](https://gitlab.com/phpboyscout/sigillum/-/commit/5c5c6183581ba93ef715abbfb7611fb25c35074e))
+- **decrypt**: notice every signature a message carries ([98ef185](https://gitlab.com/phpboyscout/sigillum/-/commit/98ef1854b7a478ef1048e27659d9835cfa812ddf))
+- **keys**: refuse a repeated revoke that matches no known key ([782273f](https://gitlab.com/phpboyscout/sigillum/-/commit/782273fea9da8ba6f40c2825ba069c8788c020e3))
+- **certificate**: check the certificate before writing it ([9974fff](https://gitlab.com/phpboyscout/sigillum/-/commit/9974fff69774d21928363bede22993ed5bc85279))
+- **decrypt**: say when the certificate has no usable encryption subkey ([2bc268f](https://gitlab.com/phpboyscout/sigillum/-/commit/2bc268f05b829a7ee85a4c3943590691c260fae0))
+- **keys**: warn when a new key is one that self-update refuses ([ed66d5b](https://gitlab.com/phpboyscout/sigillum/-/commit/ed66d5bf11df0c2854289b1522583afc7bfaafc4))
+- **keys**: say when a repeated revoke in rotate keeps its first date ([ff53f02](https://gitlab.com/phpboyscout/sigillum/-/commit/ff53f02dcadc589c886d970e02a372b2cdf2bc13))
+- **deps**: move to the latest signing and encryption releases ([49bb647](https://gitlab.com/phpboyscout/sigillum/-/commit/49bb6470b2729b1bb083f3e4146c23260fe4c7df))
+- **sign**: write the signature through a staged file ([c48f668](https://gitlab.com/phpboyscout/sigillum/-/commit/c48f6689135771fa754acfed68aca4ec8cbdbbfa))
+- **sign**: refuse an output that is one of the keys ([56a33fb](https://gitlab.com/phpboyscout/sigillum/-/commit/56a33fb8f1aa05ad1b31669c2901b04569283233))
+- **mcp**: withhold keys minisign ([bcf4374](https://gitlab.com/phpboyscout/sigillum/-/commit/bcf4374d9f41e30d9a141e691ab33bf039ba4909))
+- **decrypt**: try each session key once, and stop when the output fails ([e4e68c9](https://gitlab.com/phpboyscout/sigillum/-/commit/e4e68c939088c6b15bba036f969c524df364e5cf))
+- **decrypt**: bound everything read from a message, not only the report ([ff15e84](https://gitlab.com/phpboyscout/sigillum/-/commit/ff15e849aba5708b17171430dd8818bb459ad475))
+- **deps**: move to go/signing v0.16.8, signing-openpgp v0.2.1 and signing-trust v0.3.0 ([7fcb3c3](https://gitlab.com/phpboyscout/sigillum/-/commit/7fcb3c37877da133a358030c1e0f22f90d394c76))
+- **deps**: update go modules ([044ed7a](https://gitlab.com/phpboyscout/sigillum/-/commit/044ed7ac27d9f5de399e8780489bda11c1729d65))
+
+### Other
+
+- **signcmd**: share the signed document writer ([d6674ab](https://gitlab.com/phpboyscout/sigillum/-/commit/d6674ab72b7d650aa559a0a1a6d2d9b7a2f7187a))
+
 ## [v0.8.2](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.8.2)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.8.1...v0.8.2)
