@@ -17,17 +17,17 @@ require (
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
 	gitlab.com/phpboyscout/go-tool-base v0.58.0
-	gitlab.com/phpboyscout/go/encryption v0.2.3
-	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.11
+	gitlab.com/phpboyscout/go/encryption v0.2.4
+	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.13
 	gitlab.com/phpboyscout/go/errorhandling v0.5.3
-	gitlab.com/phpboyscout/go/errors v0.4.1
-	gitlab.com/phpboyscout/go/forge-gitlab v0.33.11
-	gitlab.com/phpboyscout/go/signing v0.16.8
-	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.11
-	gitlab.com/phpboyscout/go/signing-minisign v0.1.3
-	gitlab.com/phpboyscout/go/signing-openpgp v0.2.1
+	gitlab.com/phpboyscout/go/errors v0.4.2
+	gitlab.com/phpboyscout/go/forge-gitlab v0.35.1
+	gitlab.com/phpboyscout/go/signing v0.16.9
+	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.13
+	gitlab.com/phpboyscout/go/signing-minisign v0.1.4
+	gitlab.com/phpboyscout/go/signing-openpgp v0.2.2
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.1
-	gitlab.com/phpboyscout/go/signing-trust v0.3.0
+	gitlab.com/phpboyscout/go/signing-trust v0.3.1
 	golang.org/x/term v0.49.0
 )
 
@@ -151,7 +151,7 @@ require (
 	github.com/yuin/goldmark v1.8.6 // indirect
 	github.com/yuin/goldmark-emoji v1.0.6 // indirect
 	github.com/zalando/go-keyring v0.2.8 // indirect
-	gitlab.com/gitlab-org/api/client-go/v3 v3.69.0 // indirect
+	gitlab.com/gitlab-org/api/client-go/v3 v3.70.0 // indirect
 	gitlab.com/phpboyscout/go/authn v0.3.1 // indirect
 	gitlab.com/phpboyscout/go/awsclient v0.1.11 // indirect
 	gitlab.com/phpboyscout/go/browser v0.2.3 // indirect
@@ -163,7 +163,7 @@ require (
 	gitlab.com/phpboyscout/go/controls v0.9.1 // indirect
 	gitlab.com/phpboyscout/go/credentials v0.3.5 // indirect
 	gitlab.com/phpboyscout/go/features v0.1.1 // indirect
-	gitlab.com/phpboyscout/go/forge v0.40.6 // indirect
+	gitlab.com/phpboyscout/go/forge v0.41.0 // indirect
 	gitlab.com/phpboyscout/go/httpclient v0.2.11 // indirect
 	gitlab.com/phpboyscout/go/mcp v0.2.7 // indirect
 	gitlab.com/phpboyscout/go/observability v0.6.1 // indirect
