@@ -65,3 +65,22 @@ Feature: Reading an encrypted vulnerability report
     And a vulnerability report encrypted to that certificate
     When I decrypt the report with backend "local"
     Then the plaintext is recovered
+
+  Scenario Outline: A report can't control the terminal it is printed to
+    Given local certification and encryption keys
+    And a certificate assembled from those keys
+    And a vulnerability report that would clear the screen
+    When I decrypt the report to the terminal <how>
+    Then the terminal shows the control characters as codes
+
+    Examples:
+      | how               |
+      | without --output  |
+      | with --output -   |
+
+  Scenario: A pipe gets a report's control characters unchanged
+    Given local certification and encryption keys
+    And a certificate assembled from those keys
+    And a vulnerability report that would clear the screen
+    When I decrypt the report to a pipe
+    Then the pipe gets the report exactly as sent

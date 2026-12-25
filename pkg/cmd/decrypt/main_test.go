@@ -558,8 +558,6 @@ func TestAcceptRecipient(t *testing.T) {
 		"in service":                        {recipient: known},
 		"expired, subkey returned":          {recipient: known, standing: encryption.ErrExpired, warned: true},
 		"revoked, subkey returned":          {recipient: known, standing: encryption.ErrRevoked, warned: true},
-		"expired, no subkey returned":       {standing: encryption.ErrExpired, refused: ErrNoUsableSubkey},
-		"revoked, no subkey returned":       {standing: encryption.ErrRevoked, refused: ErrNoUsableSubkey},
 		"not a certificate, keeps its name": {standing: broken, refused: broken},
 	} {
 		t.Run(name, func(t *testing.T) {

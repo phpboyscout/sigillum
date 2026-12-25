@@ -287,6 +287,11 @@ func registerDecryptSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.Given(`^a certificate assembled from those keys$`, w.aCertificateAssembledFromThoseKeys)
 	ctx.Given(`^a vulnerability report encrypted to that certificate$`, w.aReportEncryptedToThatCertificate)
 	ctx.Then(`^the plaintext is recovered$`, w.thePlaintextIsRecovered)
+	ctx.Given(`^a vulnerability report that would clear the screen$`, w.aReportThatClearsTheScreen)
+	ctx.When(`^I decrypt the report to the terminal (without --output|with --output -)$`, w.decryptToTheTerminal)
+	ctx.When(`^I decrypt the report to a pipe$`, w.decryptToAPipe)
+	ctx.Then(`^the terminal shows the control characters as codes$`, w.terminalShowsCodes)
+	ctx.Then(`^the pipe gets the report exactly as sent$`, w.pipeGetsTheReport)
 	ctx.Given(`^a report encrypted to somebody else's certificate$`, w.aReportForSomebodyElse)
 	ctx.Given(`^a report that is not an OpenPGP message$`, w.aReportThatIsNotOpenPGP)
 
@@ -417,6 +422,10 @@ func (w *world) aCertificateAssembledFromThoseKeys() error {
 // aReportEncryptedToThatCertificate encrypts through go-crypto, standing in for
 // whatever client a reporter happens to use.
 func (w *world) aReportEncryptedToThatCertificate() error {
+	return w.encryptReport(roundTripPlaintext)
+}
+
+func (w *world) encryptReport(plaintext string) error {
 	der, err := os.ReadFile(w.path("certificate.pgp"))
 	if err != nil {
 		return err
@@ -439,7 +448,7 @@ func (w *world) aReportEncryptedToThatCertificate() error {
 		return err
 	}
 
-	if _, err := io.WriteString(out, roundTripPlaintext); err != nil {
+	if _, err := io.WriteString(out, plaintext); err != nil {
 		return err
 	}
 
@@ -452,6 +461,52 @@ func (w *world) aReportEncryptedToThatCertificate() error {
 
 // roundTripPlaintext is what must come back out, byte for byte.
 const roundTripPlaintext = "SQL injection in /api/v1/search; PoC attached\n"
+
+const clearsTheScreen = "PoC: \x1b[2J done\n"
+
+func (w *world) aReportThatClearsTheScreen() error { return w.encryptReport(clearsTheScreen) }
+
+func (w *world) decryptArgs(more ...string) []string {
+	return append([]string{
+		"decrypt", "--backend", "local",
+		"--certificate", w.path("certificate.pgp"), "--key", w.path("encrypt.pem"), w.path("report.pgp"),
+	}, more...)
+}
+
+func (w *world) decryptToTheTerminal(how string) error {
+	var output []string
+	if how == "with --output -" {
+		output = []string{"--output", "-"}
+	}
+
+	return w.runOnTerminal("", nil, w.decryptArgs(output...)...)
+}
+
+func (w *world) decryptToAPipe() error { return w.run(w.decryptArgs()...) }
+
+func (w *world) terminalShowsCodes() error {
+	if w.exitErr != nil {
+		return fmt.Errorf("decrypt failed: %w\nstderr: %s", w.exitErr, w.stderr)
+	}
+
+	if !strings.Contains(w.stdout, `PoC: \x1b[2J done`) || strings.Contains(w.stdout, "\x1b[2J") {
+		return fmt.Errorf("the terminal got %q", w.stdout)
+	}
+
+	return nil
+}
+
+func (w *world) pipeGetsTheReport() error {
+	if w.exitErr != nil {
+		return fmt.Errorf("decrypt failed: %w\nstderr: %s", w.exitErr, w.stderr)
+	}
+
+	if w.stdout != clearsTheScreen {
+		return fmt.Errorf("the pipe got %q, want %q", w.stdout, clearsTheScreen)
+	}
+
+	return nil
+}
 
 func (w *world) thePlaintextIsRecovered() error {
 	if w.exitErr != nil {

@@ -122,7 +122,6 @@ for a certificate that may not exist. The message names how many went untried.
 | `no key service "..."` | `--backend` names something not compiled in | no |
 | `certificate has no ECDH encryption subkey` | Signing-only certificate, or one whose subkey is RSA | no |
 | `certificate did not parse to its end` | Reported as a warning, not a failure. See below | no |
-| `the certificate has no encryption subkey left to decrypt with` | Its only encryption subkey has expired or been revoked, and its details could not be read. The rest of the message says which | no |
 | `message is not addressed to this certificate` | Every recipient was named, and none was you | no, unless the message also carried hidden recipients |
 | `malformed message` | Not readable as OpenPGP | no |
 | `message is larger than this will decrypt` (before decryption) | The message itself exceeds the 128 MiB bound | no |
@@ -139,8 +138,9 @@ for a certificate that may not exist. The message names how many went untried.
 
 ### Printing a report to a terminal
 
-Without `--output`, a report printed to a terminal has its control characters
-shown as codes, such as `\x1b`, and a warning says so. A pipe or a file always
+Without `--output`, or with `--output -`, a report printed to a terminal has its
+control characters shown as codes, such as `\x1b`, and a warning says so. A pipe
+or a file always
 gets the report exactly as it was sent.
 
 ### `--output` will not name an input

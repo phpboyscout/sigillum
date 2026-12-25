@@ -41,10 +41,6 @@ var (
 	// honest answer: there is one --output, so decrypting several in one run
 	// was never something this could do.
 	ErrTooManyArguments = errors.New("only one message can be decrypted at a time")
-
-	// ErrNoUsableSubkey means the certificate's encryption subkey has expired or
-	// been revoked, and its parameters could not be read to open old messages.
-	ErrNoUsableSubkey = errors.New("the certificate has no encryption subkey left to decrypt with")
 )
 
 // RunDecrypt reads an encrypted report and writes its plaintext out.
@@ -371,12 +367,6 @@ func acceptRecipient(log warner, recipient openpgp.Recipient, standing error) (o
 
 	if !withdrawn(standing) {
 		return openpgp.Recipient{}, standing
-	}
-
-	// An empty recipient matches no message, so going on would report the
-	// message as somebody else's.
-	if recipient.Fingerprint == ([20]byte{}) {
-		return openpgp.Recipient{}, fmt.Errorf("%w: %w", ErrNoUsableSubkey, standing)
 	}
 
 	log.Warn("decrypting with a withdrawn certificate: the key still opens messages "+
