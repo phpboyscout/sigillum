@@ -1,6 +1,6 @@
 properties:
   name: sigillum
-  description: Standalone artefact signing and verification CLI for the phpboyscout ecosystem
+  description: Sign releases and container images with OpenPGP, minisign or cosign signatures, and read encrypted reports, using keys in AWS KMS or local files
   features:
     - name: config
       enabled: true

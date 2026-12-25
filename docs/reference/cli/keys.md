@@ -364,7 +364,7 @@ the key material is compared.
 | Same path, identical bytes | No-op, logged `new=false`. Safe to re-run as a check that staging still matches production. |
 | Same path, different bytes | `… already holds a different key — published keys are add-only; publish a new generation instead: a different key is already published at this path` |
 | Same project + generation in the manifest, different `pubkey` | `… records a different key for mytool generation 1` |
-| Same project + generation, same `pubkey` | The entry is replaced, so `--status` can move from `active` to `retired`. |
+| Same project + generation, same `pubkey` | The entry is replaced, so `--status` can move from `active` to `retired`, and from either to `revoked`. It can't move back. |
 
 Consumers pin these keys. Changing one under them is exactly what must never
 happen. Retired and revoked keys stay published, because a signature made under a key
@@ -378,6 +378,7 @@ publishing a new generation, never removing an old one.
 | Bad project name | `got "Bad Name": project name must be lowercase alphanumeric with dots, dashes or underscores` |
 | `--generation 0` | `--generation must be 1 or greater, got 0` |
 | Unknown `--status` | `got "old"; valid values are "active", "retired", "revoked": unknown status` |
+| A retired or revoked key published again without its `--status` | `mytool generation 1 is retired and cannot become active: a key's status cannot be taken back` |
 | Bad `--valid-from` | `parsing --valid-from "02-08-2026" as YYYY-MM-DD: …` |
 
 ---

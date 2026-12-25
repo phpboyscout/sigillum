@@ -16,12 +16,10 @@ current release, not a roadmap.
 ## There is no `sigillum verify` command
 
 sigillum signs, and it decrypts. It does not verify. `sigillum --help` lists
-`sign`, `keys`, `decrypt` and `certificate` of its own, and none of them checks
-a signature.
+`sign`, `keys`, `revoke`, `decrypt` and `certificate` of its own, and none of
+them tells you whether a release's signature is good.
 
-This is not an oversight, but it is a genuine asymmetry, and the project
-description ("signing and verification CLI") reads more broadly than the command
-surface does. Verification happens in three other places:
+This is not an oversight. Verification happens in these other places:
 
 - **`gpg --verify <sig> <file>`** for OpenPGP detached signatures. sigillum's
   output is an ordinary armored OpenPGP signature, so any implementation works.

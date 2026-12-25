@@ -31,7 +31,7 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 	l := logger.NewCharm(os.Stderr, logger.WithTimestamp(true), logger.WithLevel(logger.InfoLevel))
 
 	tool := props.Tool{
-		Description: "Standalone artefact signing and verification CLI for the phpboyscout ecosystem",
+		Description: "Sign releases and container images with OpenPGP, minisign or cosign signatures, and read encrypted reports, using keys in AWS KMS or local files",
 		Features:    props.SetFeatures(props.Disable(props.InitCmd), props.Enable(props.ConfigCmd), props.Enable(forge.GitlabFeature)),
 		MCP:         props.MCPConfig{Withhold: []string{"config/convert", "config/edit", "config/get", "config/migrate-credentials", "config/set", "config/trust", "config/unset", "docs", "update"}},
 		Name:        "sigillum",

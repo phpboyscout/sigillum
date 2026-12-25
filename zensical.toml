@@ -1,6 +1,6 @@
 [project]
 site_name = "sigillum"
-site_description = "Standalone artefact signing and verification CLI for the phpboyscout ecosystem"
+site_description = "Sign releases and container images with OpenPGP, minisign or cosign signatures, and read encrypted reports, using keys in AWS KMS or local files"
 site_author = "Matt Cockayne"
 site_url = "https://sigillum.phpboyscout.uk"
 repo_url = "https://gitlab.com/phpboyscout/sigillum"

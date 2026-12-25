@@ -237,6 +237,9 @@ sigillum keys publish --output ./keys-staging --project mytool \
 the status can move, but its `pubkey` may not change, for the same reason the
 on-disk guard exists.
 
+The status can't move back. `--status` defaults to `active`, so keep
+`--status retired` in any script that publishes the old key again.
+
 There is no `--append` equivalent here. A minisign signature file carries one
 signature, so a rotation overlap is handled by publishing both generations'
 public keys, not by dual-signing one artefact.

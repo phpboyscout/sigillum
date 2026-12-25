@@ -35,7 +35,7 @@ The headline is that **there is no `verify` command.** sigillum signs and
 decrypts; it does not verify. Verification belongs where the trust anchor lives
 (the consumer already knows which key it trusts), so it is done with
 `gpg --verify`, `minisign -Vm`, or the `go/signing-openpgp/verify` library, never a
-subcommand here. See the trap below about the binary's own description string.
+subcommand here.
 
 ## Status
 
@@ -97,11 +97,10 @@ the image path.
 The parts that have bitten someone, or that look wrong and are not. This tool
 handles keys and signatures, so the keys-and-signing traps matter more than most.
 
-- **The binary's own description says "signing and verification CLI"
-  (`pkg/cmd/root/cmd.go`), and there is no verify command.** This is a known,
-  deliberate asymmetry, not a missing feature. Do not "fix" it by adding a
-  `verify` subcommand; verification is out of scope on purpose. If anything, the
-  description string is the half that overreaches.
+- **There is no verify command, on purpose.** Do not add a `verify` subcommand,
+  and do not describe sigillum as a verification tool. Its description is in
+  three places that must agree: `pkg/cmd/root/cmd.go`, `.gtb/manifest.yaml` and
+  `zensical.toml`.
 - **One key cannot serve both signature formats.** `openpgp` needs an RSA key;
   `minisign` needs an Ed25519 key. `keys mint` inherits the RSA-only constraint
   (it builds an OpenPGP entity). The cause is upstream and structural: go-crypto's

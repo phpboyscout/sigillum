@@ -17,9 +17,7 @@ the OpenPGP certificate you publish at your security contact address, and
 certificate live in a key service. The private halves never leave it, so
 decrypting a report is a key-service call rather than a key on a laptop.
 
-The binary's own description string still reads "signing and verification CLI".
-The command surface does not bear that out: there is no verify command. See
-[What it does not do](#what-it-does-not-do).
+There is no verify command. See [What it does not do](#what-it-does-not-do).
 
 It is built on [gtb](https://gitlab.com/phpboyscout/go-tool-base), but your own
 pipeline needs neither gtb nor Go. Install one binary and sign.

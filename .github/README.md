@@ -2,7 +2,7 @@
 
 **Standalone artefact signing CLI.** Produce and publish signatures over release
 artefacts: OpenPGP for checksum manifests, minisign for the artefacts themselves.
-The private key never leaves your KMS, HSM or PEM file, and nothing about it cares
+The private key stays in AWS KMS or a local PEM file, and nothing about it cares
 what language your project is written in.
 
 > **This is a read-only mirror. The canonical repository is on GitLab:**

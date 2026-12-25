@@ -1,6 +1,6 @@
 ---
 title: sigillum
-description: Sign release artefacts and read encrypted vulnerability reports from the command line, with the private key never leaving your KMS.
+description: Sign release artefacts and read encrypted vulnerability reports from the command line, with the private key in AWS KMS or a local file.
 tags: [overview, introduction, signing, encryption]
 hide:
   - navigation
@@ -14,12 +14,12 @@ hide:
     <h1 class="hero-title">sigillum</h1>
     <p class="hero-tagline">Keys you hold. Keys you cannot read.</p>
     <p class="hero-description">
-      A standalone command-line tool for the two jobs a project's OpenPGP keys
-      actually do: signing release artefacts, and reading the encrypted
-      vulnerability reports researchers send to your security contact. The
-      private key never leaves your KMS, HSM or PEM file, the output is what the
-      standard tools already accept, and nothing about it cares what language
-      your project is written in.
+      An open source command-line tool for maintainers who sign releases. It
+      makes OpenPGP signatures that GPG accepts, minisign signatures, and
+      container image signatures that cosign accepts. It also reads the
+      encrypted vulnerability reports researchers send to your security contact.
+      The private key stays in AWS KMS or a local PEM file, and your project can
+      be written in any language.
     </p>
     <div class="install-box">
       <span class="install-command">go install gitlab.com/phpboyscout/sigillum/cmd/sigillum@latest</span>
