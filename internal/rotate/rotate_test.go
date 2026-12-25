@@ -605,7 +605,8 @@ func TestBuild_ARepeatedRevokeOfAnUnknownKeyIsStillUnknown(t *testing.T) {
 	require.ErrorContains(t, err, "and the previous manifest already revokes it")
 
 	req.AllowUnknownKey = true
+	req.Revoke = append(req.Revoke, Revocation{Fingerprint: stranger.fingerprint})
 	_, notes, err = Build(req, a.public)
 	require.NoError(t, err)
-	assert.Equal(t, []string{stranger.fingerprint}, notes.Unmatched)
+	assert.Equal(t, []string{stranger.fingerprint}, notes.Unmatched, "named once, however often it is asked for")
 }
