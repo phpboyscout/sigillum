@@ -523,6 +523,9 @@ func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 	// preserved.
 	descents := 0
 
+	// The walk goes on past the report, because a signature may follow it.
+	found := false
+
 	err := packetwalk.Walk(newGCSource(spent.meter(body)), packetwalk.Limits{Steps: maxPacketsInspected},
 		func(pkt packet.Packet, _ packetwalk.Tally) packetwalk.Step[packet.Packet] {
 			switch typed := pkt.(type) {
@@ -540,24 +543,26 @@ func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 
 				return packetwalk.Descend[packet.Packet](newGCSource(inner))
 			case *packet.LiteralData:
+				if found {
+					return packetwalk.Skip[packet.Packet]()
+				}
+
 				if err := copyBounded(out, typed.Body); err != nil {
 					return packetwalk.Stop[packet.Packet](err)
 				}
 
-				return packetwalk.Settle[packet.Packet]()
-			case *packet.OnePassSignature, *packet.Signature:
-				spent.signed = true
+				found = true
 
 				return packetwalk.Skip[packet.Packet]()
 			default:
-				// A marker, or anything else that is neither: stepped over. The
+				// A signature, a marker, or anything else that is neither: stepped over. The
 				// gcSource drains its body before the next read, so a streaming
 				// packet skipped here does not desync the reader.
 				return packetwalk.Skip[packet.Packet]()
 			}
 		},
 		packetwalk.Outcomes[error]{
-			// The literal was found and written.
+			// Never reached: nothing above settles.
 			Settled: func() error { return nil },
 
 			// The stream ended with no literal in it.
@@ -576,6 +581,12 @@ func copyLiteral(spent *allowance, body io.Reader, out io.Writer) error {
 					ErrMalformedMessage, maxPacketsInspected)
 			},
 		})
+
+	// Whatever ended the walk after the report, the report itself was read. The
+	// integrity check still covers every octet of the message.
+	if found {
+		return nil
+	}
 
 	// go-crypto drops some read errors, so the refusal is taken from its source.
 	if err != nil && spent.err != nil {
@@ -727,7 +738,7 @@ func (s *gcSource) Next() (packet.Packet, error) {
 
 	s.level.inBody = false
 
-	p, err := s.reader.Next()
+	p, err := s.nextSupported()
 	if err != nil {
 		return nil, err
 	}
@@ -740,4 +751,31 @@ func (s *gcSource) Next() (packet.Packet, error) {
 	}
 
 	return p, nil
+}
+
+// nextSupported is go-crypto's Reader.Next, except that it notes every
+// signature. Reader.Next says nothing of one that go-crypto can't read.
+func (s *gcSource) nextSupported() (packet.Packet, error) {
+	for {
+		p, err := s.reader.NextWithUnsupported()
+
+		skipped, unsupported := p.(*packet.UnsupportedPacket)
+		if unsupported {
+			p = skipped.IncompletePacket
+		}
+
+		switch p.(type) {
+		case *packet.OnePassSignature, *packet.Signature:
+			s.level.spent.signed = true
+		}
+
+		if err != nil || !unsupported {
+			return p, err
+		}
+
+		switch p.(type) {
+		case *packet.SymmetricallyEncrypted, *packet.AEADEncrypted, *packet.Compressed, *packet.LiteralData:
+			return nil, skipped.Error
+		}
+	}
 }
