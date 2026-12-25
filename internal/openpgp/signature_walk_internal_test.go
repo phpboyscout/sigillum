@@ -104,3 +104,12 @@ func TestNextCandidateForgetsTheLastOnesSignature(t *testing.T) {
 	spent.nextCandidate()
 	assert.False(t, spent.signed)
 }
+
+func TestCopyLiteralNamesAContainerItCannotRead(t *testing.T) {
+	t.Parallel()
+
+	unknownCompression := packetOf(8, 99, 0)
+
+	err := copyLiteral(newAllowance(t.Context()), bytes.NewReader(unknownCompression), &bytes.Buffer{})
+	require.ErrorContains(t, err, "unknown compression algorithm")
+}

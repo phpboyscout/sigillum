@@ -140,8 +140,7 @@ for a certificate that may not exist. The message names how many went untried.
 
 Without `--output`, or with `--output -`, a report printed to a terminal has its
 control characters shown as codes, such as `\x1b`, and a warning says so. A pipe
-or a file always
-gets the report exactly as it was sent.
+or a file always gets the report exactly as it was sent.
 
 ### `--output` will not name an input
 

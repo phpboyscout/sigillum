@@ -24,6 +24,7 @@ import (
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/encryption/certificate"
 	_ "gitlab.com/phpboyscout/go/encryption/local"
+	"gitlab.com/phpboyscout/go/errors"
 )
 
 const (
@@ -179,4 +180,26 @@ func TestRunDecrypt(t *testing.T) {
 			assert.Equal(t, tc.warnings, warnings)
 		})
 	}
+}
+
+var errDiskFull = errors.New("no space left on device")
+
+type noRenameFS struct{ afero.Fs }
+
+func (noRenameFS) Rename(string, string) error { return errDiskFull }
+
+func TestRunDecryptReportsAnOutputItCouldNotSave(t *testing.T) {
+	t.Parallel()
+
+	h := newHolder(t)
+	h.write(t, "certificate.pgp", h.der)
+	h.write(t, "report.pgp", h.encrypt(t, nil))
+
+	err := RunDecrypt(t.Context(), &props.Props{Logger: logger.NewBuffer(), FS: noRenameFS{afero.NewOsFs()}}, &DecryptOptions{
+		Backend:     "local",
+		Certificate: filepath.Join(h.dir, "certificate.pgp"),
+		Key:         filepath.Join(h.dir, "encrypt.pem"),
+		Output:      filepath.Join(h.dir, "report.txt"),
+	}, []string{filepath.Join(h.dir, "report.pgp")})
+	require.ErrorIs(t, err, errDiskFull)
 }
