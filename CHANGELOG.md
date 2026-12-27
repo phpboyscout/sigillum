@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.9.1](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.1)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.0...v0.9.1)
+
+### Bug Fixes
+
+- **deps**: update go modules ([416c053](https://gitlab.com/phpboyscout/sigillum/-/commit/416c053e26b9cececc7cd20857e9b8fb056e64c2))
+
 ## [v0.9.0](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.0)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.8.2...v0.9.0)
