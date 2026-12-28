@@ -66,6 +66,22 @@ archives:
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}v{{ .Arm }}{{ end }}
+    # Owner, mode and time otherwise come from the builder's checkout, so two
+    # builds of one tag would give different archives.
+    builds_info: &archived
+      owner: root
+      group: root
+      mode: 0755
+      mtime: "{{ .CommitDate }}"
+    files:
+      - src: LICENSE
+        info: &document
+          <<: *archived
+          mode: 0644
+      - src: README.md
+        info: *document
+      - src: CHANGELOG.md
+        info: *document
 
 # goreleaser BUILDS and UPLOADS; it does not own the release.
 #
