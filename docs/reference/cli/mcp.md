@@ -59,7 +59,7 @@ These stay fully runnable on the command line. Over MCP, `call_tool` and
 | `decrypt` | Spends a KMS credential and reveals report plaintext. |
 | `certificate` | Its signatures are made by `kms:Sign`. |
 | `update` | Replaces the binary the agent is driving. |
-| `config get` | Its `--unmask` flag prints a credential in clear. `config list` stays served, because it masks every credential sigillum reads. |
+| `config get` | On the command line its `--unmask` flag prints a credential in clear. gtb now keeps that flag from agents, and the command stays withheld as well. `config list` is served, because it masks every credential sigillum reads. |
 | `config set`, `unset`, `edit`, `trust`, `convert`, `migrate-credentials` | Change configuration or move credentials. |
 | `docs` | An interactive terminal browser. |
 
@@ -73,17 +73,17 @@ These stay fully runnable on the command line. Over MCP, `call_tool` and
 mcp stream is withheld: it would serve sigillum's tools over HTTP without authentication; use mcp start
 ```
 
-Its listener binds every interface by default and has no authentication, so
-anyone who can reach the port could call the tools with the server's
-credentials. sigillum serves MCP over stdio only, until the listener defaults
-to loopback ([go/mcp#9](https://gitlab.com/phpboyscout/go/mcp/-/work_items/9)).
+Its listener has no authentication by default, so anyone who can reach the port
+could call the tools with the server's credentials. sigillum serves MCP over
+stdio only.
 
 ## The set is fixed at build time
 
 No flag or configuration key changes what the server serves. The decision is
-compiled in, as a marker on each sigillum command and as a withhold list for
-the framework's built-ins, so a config file cannot widen it. To see what a
-given binary serves:
+compiled in, so a config file cannot widen it. A command is served only when
+sigillum or the framework enables it: sigillum's own commands carry a marker,
+and lists in the root command enable or withhold the framework's built-ins. To
+see what a given binary serves:
 
 ```bash
 sigillum mcp tools -o tools.json

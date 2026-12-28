@@ -30,18 +30,18 @@ renovate.json5
 .colophon.yaml
 .pre-commit-config.yaml
 
-# Hand-written registration files (sigillum spec 0007 D5). They build flags from
-# each linked backend's settings, which a manifest cannot describe. The
-# manifest's protected: true does not stop 'regenerate project' under --force;
-# a rule here does.
-pkg/cmd/sign/cmd.go
-pkg/cmd/keys/cmd.go
-pkg/cmd/keys/generate/cmd.go
-pkg/cmd/keys/mint/cmd.go
-pkg/cmd/keys/minisign/cmd.go
-pkg/cmd/keys/publish/cmd.go
-pkg/cmd/keys/wkd/cmd.go
-pkg/cmd/keys/generate-image/cmd.go
-pkg/cmd/keys/rotate/cmd.go
-pkg/cmd/revoke/cmd.go
-pkg/cmd/sign/image/cmd.go
+# Hand-written commands (sigillum spec 0007 D5). They build flags from each
+# linked backend's settings, which a manifest cannot describe. A rule here is
+# what stops 'regenerate project --force' replacing them.
+pkg/cmd/certificate/*
+pkg/cmd/sign/*
+pkg/cmd/sign/image/*
+pkg/cmd/keys/*
+pkg/cmd/keys/mint/*
+pkg/cmd/keys/generate/*
+pkg/cmd/keys/wkd/*
+pkg/cmd/keys/minisign/*
+pkg/cmd/keys/publish/*
+pkg/cmd/keys/generate-image/*
+pkg/cmd/keys/rotate/*
+pkg/cmd/revoke/*

@@ -12,7 +12,7 @@
 // It joins the trust set through props.Tool.Signing.AnchorOnlyKeys, which
 // refuses it as a release signer.
 //
-// Both directories ship empty (only a .gitkeep): with no keys present
+// The directories ship empty (only a .gitkeep): with no keys present
 // Keys returns nil, so signature verification stays dormant until a
 // real key is added and the rollout flips require_signature.
 package trustkeys

@@ -39,7 +39,7 @@ telemetry, and the GitLab connection that self-update uses.
 |---|---|
 | `/etc/sigillum/config.yaml` | System-wide. |
 | `~/.sigillum/config.yaml` | Per-user, and the **writable** target: this is where `config set` lands. |
-| `.sigillum.yaml` in the working directory or above | Project-local, discovered automatically. Sits above the user's files. Not read when `--config` is passed. |
+| `.sigillum.yaml` in the project | Project-local, discovered automatically. Sits above the user's files. Not read when `--config` is passed. See [where a project file is found](#where-a-project-file-is-found). |
 | Anything passed to `--config` | Explicit. Repeatable. Read in place of the three files above, none of which is read. |
 
 Only files that **exist** become layers. A non-existent path contributes
@@ -56,6 +56,20 @@ sigillum config list   # the effective values
 With no config file anywhere, `config path` reports where a future write would
 land and says `no config file is currently loaded`. That is a normal state, because
 sigillum needs no configuration to sign anything.
+
+### Where a project file is found
+
+Inside a git repository, sigillum looks for `.sigillum.yaml` in the working
+directory and then in each directory above it, up to the repository's root.
+Outside a repository it looks only in the working directory.
+
+Two files are passed over, each with a warning that names it:
+
+- one in a temporary directory such as `/tmp`, which is never read, trusted or not
+- one that belongs to another user (root aside), until you run
+  `sigillum config trust` on it
+
+To use a file kept anywhere else, pass it with `--config`.
 
 ## How layers resolve
 
@@ -154,16 +168,28 @@ sigillum config trust --forget   # revoke
 
 The protected set is:
 
+- `gitlab.url.api`, and any other `url` key in a forge's section, `vcs.provider`
+  and the whole `direct` section
 - `update.require_signature`, `update.require_checksum`,
-  `update.require_external_crosscheck`, `update.policy`, `update.key_source`,
-  `update.external_key_email`, `update.rotation.enabled`
-- `config.sources`
-- `telemetry.enabled`, `telemetry.consent`
+  `update.require_external_crosscheck`, `update.policy`,
+  `update.check_interval`, `update.key_source`, `update.external_key_email`,
+  `update.checksum_asset_name`, `update.signature_asset_name`,
+  `update.rotation.enabled`
+- `telemetry.enabled`, `telemetry.consent`, `telemetry.local_only`, and any
+  telemetry `endpoint`, `headers` or `insecure` key
+- `ci`
 - any key with an `auth` segment, plus `anthropic.api`, `openai.api`,
-  `gemini.api`, `azure.api`, `bitbucket.app_password`
+  `gemini.api`, `azure.api`, `bitbucket.username`, `bitbucket.app_password`
+  and `bitbucket.keychain`
+- the framework's AI provider and plugin settings, which no sigillum command
+  uses
 
-A repository you clone must not be able to silently weaken self-update
-verification, or flip telemetry consent, by shipping a dotfile.
+`config.sources` is stricter still: a project file can never set it, trusted or
+not.
+
+A repository you clone must not be able to choose the server your GitLab token
+is sent to, weaken self-update verification, or flip telemetry consent, by
+shipping a dotfile.
 
 Trust is bound to the file's exact content. Editing a trusted file revokes
 trust until you run `config trust` again.

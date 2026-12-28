@@ -33,8 +33,11 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 	tool := props.Tool{
 		Description: "Sign releases and container images with OpenPGP, minisign or cosign signatures, and read encrypted reports, using keys in AWS KMS or local files",
 		Features:    props.SetFeatures(props.Disable(props.InitCmd), props.Enable(props.ConfigCmd), props.Enable(forge.GitlabFeature)),
-		MCP:         props.MCPConfig{Withhold: []string{"config/convert", "config/edit", "config/get", "config/migrate-credentials", "config/set", "config/trust", "config/unset", "docs", "update"}},
-		Name:        "sigillum",
+		MCP: props.MCPConfig{
+			Enable:   []string{"config/path", "doctor/report"},
+			Withhold: []string{"config/convert", "config/edit", "config/get", "config/migrate-credentials", "config/set", "config/trust", "config/unset", "docs", "update"},
+		},
+		Name: "sigillum",
 		ReleaseSource: props.ReleaseSource{
 			Host:  "gitlab.com",
 			Owner: "phpboyscout",
@@ -55,8 +58,7 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 		return nil, nil, err
 	}
 
-	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p),
-		revoke.NewCmdRevoke(p))
+	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p), revoke.NewCmdRevoke(p))
 
 	return rootCmd, p, nil
 }

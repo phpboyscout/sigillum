@@ -30,6 +30,9 @@ properties:
       - config/unset
       - docs
       - update
+    enable:
+      - config/path
+      - doctor/report
   docs_layout: diataxis
 release_source:
   type: gitlab
@@ -38,7 +41,7 @@ release_source:
   owner: phpboyscout
   repo: sigillum
 version:
-  gtb: v0.51.1
+  gtb: v0.59.0
   go: 1.27.1
 hashes:
   .gitignore: a4a91482714277a3ab792d57deb62dfab7b85e7108f44c5ac2a458d5f96ef738
@@ -68,7 +71,6 @@ commands:
     long_description: Decrypt an OpenPGP message addressed to a KMS-backed certificate
     hashes:
       cmd.go: 2915ac8a7e8ed544880dc9a5a6bb4f3673b5727d5bf5bd5edb0aaff7d0243d1a
-    protected: false
     mcp_enabled: false
     flags:
       - name: certificate
@@ -91,7 +93,6 @@ commands:
     long_description: Assemble and emit an OpenPGP certificate backed by key-service keys
     hashes:
       cmd.go: 2ac9dabff1f34140893a23891e8bdd3c63d9fdc48fcd5c558adff25495e06de6
-    protected: true
     mcp_enabled: false
     flags:
       - name: user-id
@@ -129,7 +130,6 @@ commands:
     args: ExactArgs(1)
     hashes:
       cmd.go: ""
-    protected: true
     mcp_enabled: false
     commands:
       - name: image
@@ -137,60 +137,52 @@ commands:
         args: ExactArgs(1)
         hashes:
           cmd.go: ""
-        protected: true
   - name: keys
     description: Manage OpenPGP keys for release-binary signing
     hashes:
       cmd.go: ""
-    protected: true
     commands:
       - name: mint
         description: Mint an ASCII-armored OpenPGP public key from an existing signer
         hashes:
           cmd.go: ""
-        protected: true
         mcp_enabled: false
       - name: generate
         description: Generate a fresh keypair locally (Ed25519 or RSA) and emit both halves
         hashes:
           cmd.go: ""
-        protected: true
+        mcp_enabled: true
       - name: wkd
         description: Generate a Web Key Directory tree from one or more public keys
         args: MinimumNArgs(1)
         hashes:
           cmd.go: ""
-        protected: true
         mcp_enabled: false
       - name: minisign
         description: Emit the minisign public key for an Ed25519 signer
         hashes:
           cmd.go: ""
-        protected: true
       - name: publish
         description: Stage a minisign public key into a keys site with a manifest
         args: ExactArgs(1)
         hashes:
           cmd.go: ""
-        protected: true
         mcp_enabled: false
       - name: generate-image
         description: Generate an ECDSA P-256 keypair for image signing
         args: NoArgs
         hashes:
           cmd.go: ""
-        protected: true
+        mcp_enabled: true
       - name: rotate
         description: Issue a signed rotation manifest for a project's release keys
         args: NoArgs
         hashes:
           cmd.go: ""
-        protected: true
         mcp_enabled: false
   - name: revoke
     description: Issue a signed revocation list for a tool's plugins
     args: NoArgs
     hashes:
       cmd.go: ""
-    protected: true
     mcp_enabled: false

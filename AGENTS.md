@@ -118,9 +118,10 @@ handles keys and signatures, so the keys-and-signing traps matter more than most
   it looks at arguments. The help says so. Do not "fix" it by renaming the
   subcommand: spec 0007 chose the name.
 - **The `sign`/`keys` handlers and their `cmd.go` files are hand-maintained.**
-  They are `protected: true` in the manifest and listed in `.gtb/ignore`, and
-  both are needed. `regenerate project --force` ignores `protected` and stubs
-  every handler, so never run it here. The generator also adds `Register`
+  The rules in `.gtb/ignore` are what keeps the generator off them. Never run
+  `regenerate project --force` here: it once stubbed every handler. A new
+  command needs a rule of its own, and `setup.IncludeInMCP` by hand if agents
+  should have it. The generator also adds `Register`
   lines to ignored files, and it only recognises an existing one under the
   import alias it would have written (`generate_image` for `generate-image`).
 - **Named backend instances are a selector string, not new flags.** `--backend`

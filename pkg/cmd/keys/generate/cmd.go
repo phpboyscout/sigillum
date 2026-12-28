@@ -65,7 +65,7 @@ func NewCmdGenerate(p *props.Props) *setup.Command {
 		_ = cmd.MarkFlagRequired(required)
 	}
 
-	return cmd
+	return setup.IncludeInMCP(cmd)
 }
 
 const longHelp = `Generate a fresh keypair entirely inside the process. The private

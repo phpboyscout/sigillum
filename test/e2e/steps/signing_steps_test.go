@@ -83,6 +83,8 @@ type world struct {
 
 	mcpTools []string
 	mcpCall  mcpResult
+
+	forge forgeWorld
 }
 
 // run executes sigillum with args, capturing stdout and stderr
@@ -99,6 +101,7 @@ func (w *world) run(args ...string) error {
 
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = w.dir
+	cmd.Env = append(os.Environ(), w.forge.env...)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
@@ -570,6 +573,8 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 			_ = os.RemoveAll(w.dir)
 		}
 
+		w.forge.close()
+
 		return ctx, nil
 	})
 
@@ -578,6 +583,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	registerRotationSteps(ctx, w)
 	registerRevokeSteps(ctx, w)
 	registerMCPSteps(ctx, w)
+	registerForgeSteps(ctx, w)
 
 	ctx.Given(`^a freshly built sigillum binary$`, w.aFreshlyBuiltBinary)
 	ctx.Given(`^an empty working directory$`, w.anEmptyWorkingDirectory)

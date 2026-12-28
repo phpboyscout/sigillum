@@ -1,8 +1,7 @@
 package main
 
-// Withholds `mcp stream`, which listens on every interface with no
-// authentication by default (go/mcp#9). sigillum serves MCP over stdio only,
-// as spec 0003 scopes it, until stream defaults to loopback.
+// Withholds `mcp stream`, which has no authentication by default. sigillum
+// serves MCP over stdio only, as spec 0003 scopes it.
 
 import (
 	"github.com/spf13/cobra"
