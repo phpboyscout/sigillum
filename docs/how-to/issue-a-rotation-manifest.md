@@ -17,6 +17,13 @@ sigillum keys rotate --reason scheduled --not-after 2027-11-18T00:00:00Z \
     --backend aws-kms --key-id alias/rotation-authority --output-dir ./out
 ```
 
+This guide is for a project whose binaries already embed a rotation authority
+key. From v0.59.0, gtb
+[no longer sets one up for a new project](https://gtb.phpboyscout.uk/reference/migration/v0.x-release-rotation-is-not-scaffolded/).
+For a new project, use
+[TUF](https://signing.go.phpboyscout.uk/explanation/why-tuf/), which covers
+replacing a release key.
+
 This guide covers the three runs you will make: the empty fire drill, a scheduled
 rotation and a compromise. Every flag is in the
 [`keys rotate` reference](../reference/cli/keys.md#keys-rotate).

@@ -388,7 +388,10 @@ publishing a new generation, never removing an old one.
 Write `rotate-keys.json` and its minisign signature, `rotate-keys.json.minisig`,
 signed by the project's rotation authority. A rotation-capable binary that
 fetches both from a release trusts the release keys the manifest adds and stops
-trusting the ones it revokes. The format and the updater are
+trusting the ones it revokes. It is for projects that already have a rotation
+authority key: gtb
+[no longer sets one up for a new project](https://gtb.phpboyscout.uk/reference/migration/v0.x-release-rotation-is-not-scaffolded/).
+The format and the updater are
 [go-tool-base spec 0101](https://gitlab.com/phpboyscout/go-tool-base/-/wikis/specs/0101-signing-key-rotation);
 the flags and refusals below are
 [sigillum spec 0008](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0008-keys-rotate).

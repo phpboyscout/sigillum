@@ -98,6 +98,9 @@ signed by the project's rotation authority. A rotation-capable binary that
 fetches them from a release trusts the keys the manifest adds and stops
 trusting the keys it revokes.
 
+It is for projects that already have a rotation authority key. gtb no longer
+sets one up for a new project.
+
 The authority key must be Ed25519, held by any signing backend. Its minisign
 public key is printed on success; check it against the key your binaries
 embed.

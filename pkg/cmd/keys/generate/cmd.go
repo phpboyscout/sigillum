@@ -74,8 +74,8 @@ half is written to disk in a format chosen per algorithm:
   --algorithm ed25519   Public half: armored OpenPGP. Private half:
                         armored OpenPGP secret-key block (the same
                         wire format gpg --export-secret-keys uses).
-                        Used for rotation-authority keys. Move the
-                        private half to offline storage immediately.
+                        Move the private half to offline storage
+                        immediately.
 
   --algorithm rsa       Public half: armored OpenPGP. Private half:
                         PKCS#1 PEM. Pairs with

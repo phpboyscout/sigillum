@@ -38,8 +38,8 @@ if you do not.
 ## Rotating release keys
 
 - **[Issue a rotation manifest](issue-a-rotation-manifest.md)**: tell installed
-  binaries to trust a new release key or stop trusting a compromised one, from
-  the empty fire drill onwards.
+  binaries to trust a new release key or stop trusting a compromised one, in a
+  project that already has a rotation authority key.
 
 ## Plugins
 

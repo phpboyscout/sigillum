@@ -12,7 +12,7 @@ There are two ways to obtain the OpenPGP **public key** file (`release.asc`) tha
 identifies your signing key:
 
 - **`keys generate`** creates a brand-new keypair locally (both halves), for
-  development, air-gapped signing, or a rotation-authority key.
+  development or air-gapped signing.
 - **`keys mint`** derives the armored public key from a private key that
   *already exists* elsewhere (an AWS KMS key, or a local PEM). The private half
   stays in KMS, or in the PEM file.
