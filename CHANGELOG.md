@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.9.2](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.2)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.1...v0.9.2)
+
+### Notes
+
+- Security fix. A `.sigillum.yaml` in a project could send your GitLab token to another server when sigillum checked for updates (every release up to v0.9.1). sigillum now ignores a forge address in a project file until you run `sigillum config trust`. If you ran sigillum in a folder you didn't trust with `GITLAB_TOKEN` set, replace that token. `update.check_interval` and `ci` in a project file now need trust too. A project file is looked for no higher than the repository's root, only in the working directory outside a repository, and never in a temporary directory.
+
+### Bug Fixes
+
+- **deps**: move to go-tool-base v0.59.0 ([5ec0844](https://gitlab.com/phpboyscout/sigillum/-/commit/5ec08440fafb82e559465deec0d10c93f0f2d357))
+
 ## [v0.9.1](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.1)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.0...v0.9.1)
