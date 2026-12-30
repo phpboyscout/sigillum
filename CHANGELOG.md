@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.9.3](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.3)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.2...v0.9.3)
+
+### Notes
+
+- Release archives no longer record who built them. Every file in one is owned by root and dated to the release commit.
+
+### Bug Fixes
+
+- **deps**: update go modules ([3359ab9](https://gitlab.com/phpboyscout/sigillum/-/commit/3359ab9531ccf1ac8ab1e12e981c81ba0d37aed2))
+- **release**: give release archives fixed file details ([3c144b6](https://gitlab.com/phpboyscout/sigillum/-/commit/3c144b637c6b3471a84164c86da63bd935109e27))
+
 ## [v0.9.2](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.2)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.1...v0.9.2)
