@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.9.4](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.4)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.3...v0.9.4)
+
+### Bug Fixes
+
+- **deps**: update module gitlab.com/phpboyscout/go/signing to v0.16.12 ([9f249c9](https://gitlab.com/phpboyscout/sigillum/-/commit/9f249c9eed8c1e2661a62327a9a48acc547e6453))
+
 ## [v0.9.3](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.3)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.2...v0.9.3)
