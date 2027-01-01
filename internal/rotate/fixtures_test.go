@@ -29,7 +29,10 @@ type releaseKey struct {
 func newReleaseKey(t *testing.T, name string) releaseKey {
 	t.Helper()
 
-	e, err := openpgp.NewEntity(name, "", name+"@example.test", &packet.Config{Algorithm: packet.PubKeyAlgoEdDSA})
+	e, err := openpgp.NewEntity(name, "", name+"@example.test", &packet.Config{
+		Algorithm: packet.PubKeyAlgoEdDSA,
+		Time:      func() time.Time { return now.Add(-24 * time.Hour) },
+	})
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
