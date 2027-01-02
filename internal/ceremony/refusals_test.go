@@ -114,6 +114,76 @@ func TestPrepareRefuses(t *testing.T) {
 	require.ErrorContains(t, err, "take over from the same approver")
 }
 
+// The jobs that publish and sign releases must never be able to change who signs them.
+func TestAPipelinesKeyIsNeverAnOfflineKey(t *testing.T) {
+	t.Parallel()
+
+	for _, held := range []struct{ key, says string }{
+		{"online", "online key"},
+		{"ci", "widget's ci key"},
+		{"notary", "widget's notary key"},
+	} {
+		for role, list := range map[string]string{
+			"root":    "root: {keys: [root-1.pub, root-2.pub, root-3.pub",
+			"targets": "targets: {keys: [top-1.pub, top-2.pub",
+		} {
+			t.Run(held.key+" in "+role, func(t *testing.T) {
+				t.Parallel()
+
+				k := newTable(t)
+				require.Contains(t, offline, list)
+				plan := strings.Replace(offline, list, list+", "+held.key+".pub", 1) + widget
+
+				_, err := k.plan(t, plan).Prepare(nil, false, now)
+				require.ErrorIs(t, err, ceremony.ErrShape)
+				require.ErrorContains(t, err, held.says)
+				require.ErrorContains(t, err, "the "+role+" keys")
+
+				// sign and check are given a folder, which may not have come from prepare.
+				steps, err := k.plan(t, offline+widget).Prepare(nil, false, now)
+				require.NoError(t, err)
+
+				state := steps[0]
+				state.Root.Signed.Roles[role].KeyIDs = append(state.Root.Signed.Roles[role].KeyIDs, k.id(t, held.key))
+				state.Root.Signed.Keys[k.id(t, held.key)] = publicKey(t, k.keys[held.key])
+
+				folder := create(t, filepath.Join(t.TempDir(), "signing"), nil, steps)
+				_, err = folder.Check(now)
+				require.ErrorIs(t, err, ceremony.ErrShape)
+				_, err = folder.Sign(k.keys["top-1"], now)
+				require.ErrorIs(t, err, ceremony.ErrShape)
+			})
+		}
+	}
+}
+
+func TestAnApproversKeyCanBeAnOfflineKey(t *testing.T) {
+	t.Parallel()
+
+	for role, list := range map[string]string{"root": "root-3.pub", "targets": "top-2.pub"} {
+		t.Run(role, func(t *testing.T) {
+			t.Parallel()
+
+			k := newTable(t)
+			require.Contains(t, offline, list)
+			folder, _ := k.hold(t, nil, strings.Replace(offline, list, list+", alice.pub", 1)+widget)
+			assert.Contains(t, folder.Steps[0].Root.Signed.Roles[role].KeyIDs, k.id(t, "alice"))
+
+			_, err := folder.Check(now)
+			require.NoError(t, err)
+		})
+	}
+}
+
+func publicKey(t *testing.T, key *ecdsa.PrivateKey) *metadata.Key {
+	t.Helper()
+
+	public, err := metadata.KeyFromPublicKey(key.Public())
+	require.NoError(t, err)
+
+	return public
+}
+
 // publish signs a state that Prepare would never write.
 func (k *table) publish(t *testing.T, state *ceremony.State) string {
 	t.Helper()

@@ -114,6 +114,29 @@ func checkShape(s State) error {
 		}
 	}
 
+	return checkOffline(s, online)
+}
+
+// checkOffline refuses an offline role that lists a key which signs without a person.
+func checkOffline(s State, online string) error {
+	unattended := map[string]string{online: "the online key"}
+
+	for _, layout := range s.Layouts {
+		for name, ids := range layout.Policy.Required {
+			for _, id := range ids {
+				unattended[id] = layout.Product + "'s " + name + " key"
+			}
+		}
+	}
+
+	for _, role := range []string{metadata.ROOT, metadata.TARGETS} {
+		for _, id := range s.Root.Signed.Roles[role].KeyIDs {
+			if whose, ok := unattended[id]; ok {
+				return errors.Wrapf(ErrShape, "%s is also one of the %s keys, so whatever signs with it could help to change who signs releases", whose, role)
+			}
+		}
+	}
+
 	return nil
 }
 
