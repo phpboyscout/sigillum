@@ -54,6 +54,21 @@ Feature: Releasing through a TUF repository
     And an installed "widget" on "linux/amd64" can update to "1.0.0"
     And an installed "widget" on "darwin/arm64" can update to "1.0.0"
 
+  Scenario: An interrupted job is run again from the start
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And "ci" signs the staged release of "widget"
+    And "alice" approves the staged release of "widget"
+    And I publish "widget" and am cut off before clients can see it
+    When I stage "widget" "1.0.0"
+    And "ci" signs the staged release of "widget"
+    Then the command succeeds
+    When I publish "widget"
+    Then the command succeeds
+    And an installed "widget" on "linux/amd64" can update to "1.0.0"
+
   Scenario: Nothing goes out without an approver
     Given an empty working directory
     And a TUF repository that lists "widget"

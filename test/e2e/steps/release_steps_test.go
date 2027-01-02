@@ -32,6 +32,7 @@ func registerReleaseSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.Given(`^"([^"]*)" "([^"]*)" is published for "([^"]*)"$`, w.haveReleased)
 	ctx.When(`^"([^"]*)" approves the staged release of "([^"]*)"$`, w.approveRelease)
 	ctx.When(`^I publish "([^"]*)"$`, w.publishRelease)
+	ctx.When(`^I publish "([^"]*)" and am cut off before clients can see it$`, w.publishInterrupted)
 	ctx.When(`^I await "([^"]*)"$`, w.awaitRelease)
 	ctx.When(`^the notary publishes the staged release of "([^"]*)"$`, w.notaryPublishes)
 	ctx.When(`^the notary refuses the staged release of "([^"]*)" because "([^"]*)"$`, w.notaryRefuses)
@@ -186,6 +187,26 @@ func (w *world) withOnlineKey(args ...string) error {
 // publishRelease doesn't wait, because whoever signs has signed by now.
 func (w *world) publishRelease(product string) error {
 	return w.withOnlineKey("release", "publish", product, "--staging", stagingFolder, "--timeout", "1ms")
+}
+
+// publishInterrupted puts back the timestamp, which is the last file to be uploaded.
+func (w *world) publishInterrupted(product string) error {
+	timestamp := w.path(filepath.Join(publishedFolder, "timestamp.json"))
+
+	before, err := os.ReadFile(timestamp)
+	if err != nil {
+		return err
+	}
+
+	if err := w.publishRelease(product); err != nil {
+		return err
+	}
+
+	if err := w.commandSucceeds(); err != nil {
+		return err
+	}
+
+	return os.WriteFile(timestamp, before, 0o600)
 }
 
 // awaitRelease doesn't wait, because the notary has decided by now.

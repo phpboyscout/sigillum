@@ -85,6 +85,9 @@ marked as not checked by the notary.
 Staging the same release twice uploads only what is missing. If staging already holds
 a different change that could be published next, the output warns you and names it.
 
+So a job that ran out of time, or was cut off while publishing, can be run again from the
+start. Once the release is published, `release stage` refuses its version.
+
 ### What is refused
 
 | Refused | Why |
@@ -169,7 +172,7 @@ The exit code says what happened:
 | `0` | Published, now or by an earlier run. It finds an earlier run's release only if `--role` names it. |
 | `1` | It failed: a network, configuration or signature problem. |
 | `11` | Out of time, still waiting for a signature. Run it again to carry on. |
-| `12` | Stopped. Something else was published first, or the release expired. Stage it again. |
+| `12` | Stopped. Another release took its number, or it expired. Stage it again. |
 
 If two pipelines publish at once, the first wins, and the other ends with code 12. If a
 run is interrupted, clients still see the release before it, and running it again

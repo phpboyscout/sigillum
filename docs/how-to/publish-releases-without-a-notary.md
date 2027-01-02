@@ -100,6 +100,7 @@ expired.
 
 | What you see | What to do |
 |--------------|------------|
+| `1.4.0 is already published` | An earlier run finished. There is nothing left to do. |
 | Exit code 11 | An approver hasn't signed yet. Run the job again once they have. |
 | Exit code 12 | Something else was published first, or the release expired. Run the whole job again, from `stage`. |
 | `staging has 2` | Two pipelines staged a release. Pass `--role` with the hash that `stage` printed. |

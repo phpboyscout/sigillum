@@ -234,7 +234,7 @@ func TestSomethingElseIsPublished(t *testing.T) {
 
 	_, err := running.Wait()
 	require.ErrorIs(t, err, releasecmd.ErrStopped)
-	require.ErrorContains(t, err, "something else was published first")
+	require.ErrorContains(t, err, "another release has taken its number")
 	assert.Equal(t, releasecmd.ExitStopped, errorhandling.ExitCode(err))
 }
 
@@ -248,7 +248,7 @@ func TestAnotherPipelinesReleaseWasPublishedFirst(t *testing.T) {
 
 	out, err := b.run(t, mine.Hash)
 	require.ErrorIs(t, err, releasecmd.ErrStopped)
-	require.ErrorContains(t, err, "something else was published first")
+	require.ErrorContains(t, err, "another release has taken its number")
 	assert.Equal(t, releasecmd.ExitStopped, errorhandling.ExitCode(err))
 	assert.Empty(t, out)
 

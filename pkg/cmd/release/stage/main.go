@@ -89,8 +89,8 @@ func (o *StageOptions) targets(archives []distfiles.Archive) []repo.File {
 	return files
 }
 
-// sameRelease gives role the expiry of an earlier run that staged the same thing, which
-// makes them one change. A second would leave sign unable to tell which is meant. It
+// sameRelease gives role the expiry and number of an earlier run that staged the same thing,
+// which makes them one change. A second would leave sign unable to tell which is meant. It
 // returns the other changes that could be published next.
 func sameRelease(ctx context.Context, store *staging.Store, product nextrole.Product, role *nextrole.Role, now time.Time) ([]staging.Change, error) {
 	changes, err := store.Changes(ctx, product.Layout.Product)
@@ -103,8 +103,8 @@ func sameRelease(ctx context.Context, store *staging.Store, product nextrole.Pro
 	})
 
 	for i, change := range changes {
-		fresh := role.Signed.Expires
-		role.Signed.Expires = change.Role.Signed.Expires
+		expires, version := role.Signed.Expires, role.Signed.Version
+		role.Signed.Expires, role.Signed.Version = change.Role.Signed.Expires, change.Role.Signed.Version
 
 		name, err := staging.Name(role)
 		if err != nil {
@@ -115,7 +115,7 @@ func sameRelease(ctx context.Context, store *staging.Store, product nextrole.Pro
 			return slices.Delete(changes, i, i+1), nil
 		}
 
-		role.Signed.Expires = fresh
+		role.Signed.Expires, role.Signed.Version = expires, version
 	}
 
 	return changes, nil

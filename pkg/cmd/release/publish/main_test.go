@@ -377,7 +377,7 @@ func TestAnUnsignedLeftover(t *testing.T) {
 	b.leave(t, change)
 	b.sign(t, change, "alice")
 
-	_, err := b.run(t, "online", nil)
+	_, err := b.run(t, "online", func(o *publish.PublishOptions) { o.Role = change.Hash })
 	require.ErrorIs(t, err, releasecmd.ErrStopped)
 }
 

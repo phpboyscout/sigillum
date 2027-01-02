@@ -182,18 +182,19 @@ func Publish(ctx context.Context, dir string, now time.Time, options ...Option) 
 	})
 }
 
-func (r *Repository) first(now time.Time) (publish.Release, error) {
-	by := func(names ...string) repo.Keyholders {
-		holders := repo.Keyholders{Threshold: 1}
-		for _, name := range names {
-			holders.Keys = append(holders.Keys, r.holder(name))
-		}
-
-		return holders
+// by is any one of these keys.
+func (r *Repository) by(names ...string) repo.Keyholders {
+	holders := repo.Keyholders{Threshold: 1}
+	for _, name := range names {
+		holders.Keys = append(holders.Keys, r.holder(name))
 	}
 
+	return holders
+}
+
+func (r *Repository) first(now time.Time) (publish.Release, error) {
 	root, err := repo.NewRoot(repo.TopLevel{
-		Root: by("root", "spare"), Targets: by("top"), Snapshot: by("online"), Timestamp: by("online"),
+		Root: r.by("root", "spare"), Targets: r.by("top"), Snapshot: r.by("online"), Timestamp: r.by("online"),
 	}, repo.RootInput{}, now.AddDate(0, 0, -1)) // so that its expiry isn't the targets'
 	if err != nil {
 		return publish.Release{}, errors.Wrap(err, "the root")

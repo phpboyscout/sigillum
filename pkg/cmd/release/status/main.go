@@ -104,7 +104,7 @@ func read(
 	states := make([]releasestate.Product, 0, len(names))
 
 	for _, name := range names {
-		product, err := releasecmd.Find(ctx, published, name)
+		product, err := live.Find(ctx, published, name)
 		if err != nil {
 			return nil, err //nolint:wrapcheck // names the product already
 		}

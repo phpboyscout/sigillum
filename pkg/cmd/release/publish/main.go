@@ -52,7 +52,7 @@ func RunPublish(cmd *cobra.Command, p *props.Props, opts *PublishOptions) error 
 		return err //nolint:wrapcheck // names the product already
 	}
 
-	product, err := releasecmd.Find(ctx, published, opts.Product)
+	product, err := live.Find(ctx, published, opts.Product)
 	if err != nil {
 		return err //nolint:wrapcheck // names the product already
 	}
@@ -159,7 +159,7 @@ func (r *run) build(ctx context.Context, published tufpublish.Published, change 
 		return tufpublish.Release{}, err //nolint:wrapcheck // names the product already
 	}
 
-	product, err := releasecmd.Find(ctx, published, r.opts.Product)
+	product, err := r.live.Find(ctx, published, r.opts.Product)
 	if err != nil {
 		return tufpublish.Release{}, err //nolint:wrapcheck // names the product already
 	}

@@ -38,6 +38,9 @@ type Product struct {
 	// Number is the lowest version the next role can have. It is usually one more than Role's, but
 	// a publication that never finished leaves its number used.
 	Number int64
+	// Unfinished has the hash of each role that such a publication left with all its signatures, by
+	// version. Running it again can still publish it.
+	Unfinished map[int64]string
 }
 
 // Find picks a product out of the published roles, which have been verified.

@@ -24,6 +24,7 @@ import (
 	"gitlab.com/phpboyscout/go/signing-tuf/repo"
 
 	"gitlab.com/phpboyscout/sigillum/internal/nextrole"
+	"gitlab.com/phpboyscout/sigillum/internal/staging"
 )
 
 var (
@@ -238,7 +239,7 @@ func (l *Live) Product(ctx context.Context, product string) (nextrole.Product, e
 		return nextrole.Product{}, errors.Wrap(err, "reading the repository")
 	}
 
-	return Find(ctx, published, product)
+	return l.Find(ctx, published, product)
 }
 
 // Published opens the repository only to read one product.
@@ -260,7 +261,7 @@ func NothingPublished() error {
 }
 
 // Find picks one product out of what is published.
-func Find(ctx context.Context, published publish.Published, product string) (nextrole.Product, error) {
+func (l *Live) Find(ctx context.Context, published publish.Published, product string) (nextrole.Product, error) {
 	if published.Targets == nil {
 		return nextrole.Product{}, NothingPublished()
 	}
@@ -283,7 +284,40 @@ func Find(ctx context.Context, published publish.Published, product string) (nex
 		return nextrole.Product{}, err //nolint:wrapcheck // names the product already
 	}
 
-	found.Number, err = published.NextVersion(ctx, product)
+	first := found.Number
 
-	return found, errors.Wrap(err, "numbering the role")
+	if found.Number, err = published.NextVersion(ctx, product); err != nil {
+		return nextrole.Product{}, errors.Wrap(err, "numbering the role")
+	}
+
+	found.Unfinished = map[int64]string{}
+
+	for version := first; version < found.Number; version++ {
+		content, err := l.RoleFile(ctx, product, version)
+		if err != nil {
+			return nextrole.Product{}, err
+		}
+
+		if hash := complete(content, found); hash != "" {
+			found.Unfinished[version] = hash
+		}
+	}
+
+	return found, nil
+}
+
+// complete is the hash of the role in content, or nothing if it lacks a signature. Anyone who can
+// write to the bucket can put a file there.
+func complete(content []byte, product nextrole.Product) string {
+	role, err := repo.Read[metadata.TargetsType](product.Layout.Product, content)
+	if err != nil || repo.CheckProductSignatures(product.Targets, role, product.Layout) != nil {
+		return ""
+	}
+
+	hash, err := staging.Name(role)
+	if err != nil {
+		return ""
+	}
+
+	return hash
 }

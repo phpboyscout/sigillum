@@ -256,3 +256,52 @@ func TestRefusals(t *testing.T) {
 		assert.NoDirExists(t, missing)
 	})
 }
+
+// A publication that was cut off leaves its role file, and nothing else that clients see.
+func TestStagingAfterAnInterruptedPublication(t *testing.T) {
+	t.Parallel()
+
+	for name, tt := range map[string]struct {
+		signers []string
+		changes int
+	}{
+		"signed":   {[]string{"ci", "alice"}, 1},
+		"unsigned": {[]string{"ci"}, 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			b := newBench(t)
+			_, err := b.run(t.Context(), "widget", "1.0.0")
+			require.NoError(t, err)
+
+			left := b.changes(t)[0]
+			role := &staging.Role{Signed: left.Role.Signed}
+
+			for _, signer := range tt.signers {
+				signature, err := b.Sign(left.Role, signer)
+				require.NoError(t, err)
+
+				role.Signatures = append(role.Signatures, signature)
+			}
+
+			require.NoError(t, role.ToFile(filepath.Join(b.Dir, "1.widget.json"), false))
+
+			out, err := b.run(t.Context(), "widget", "1.0.0")
+			require.NoError(t, err)
+			assert.NotContains(t, out, "Warning", "the one whose number is used isn't a rival")
+			assert.Len(t, b.changes(t), tt.changes)
+
+			// Another release takes the next number.
+			_, err = b.run(t.Context(), "widget", "1.0.1")
+			require.NoError(t, err)
+
+			highest := int64(0)
+			for _, change := range b.changes(t) {
+				highest = max(highest, change.Role.Signed.Version)
+			}
+
+			assert.Equal(t, int64(2), highest)
+		})
+	}
+}

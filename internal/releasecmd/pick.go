@@ -17,7 +17,8 @@ var ErrChange = errors.NewSentinel("sigillum.releasecmd.change", "can't tell whi
 // RoleUsage describes the --role flag.
 const RoleUsage = "Hash of the role that is meant, as release stage prints it. Needed when staging holds several."
 
-// Could reports whether change could be published next.
+// Could reports whether change could be published next. Its number has to be free, or used by a
+// publication of the same change that never finished.
 func Could(change staging.Change, product nextrole.Product, now time.Time) bool {
 	published := int64(0)
 	if product.Role != nil {
@@ -26,7 +27,9 @@ func Could(change staging.Change, product nextrole.Product, now time.Time) bool 
 
 	version := change.Role.Signed.Version
 
-	return version > published && version <= product.Number && change.Role.Signed.Expires.After(now)
+	free := version == product.Number || product.Unfinished[version] == change.Hash
+
+	return version > published && free && change.Role.Signed.Expires.After(now)
 }
 
 // Pick finds the change that is meant. It never guesses by time, because another pipeline may
@@ -124,5 +127,5 @@ func StillNext(product nextrole.Product, change staging.Change, now time.Time) e
 		return Stopped("a newer release is already published")
 	}
 
-	return Stopped("something else was published first, so stage it again")
+	return Stopped("another release has taken its number, so stage it again")
 }
