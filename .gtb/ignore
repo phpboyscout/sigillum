@@ -57,4 +57,5 @@ pkg/cmd/release/*
 pkg/cmd/release/stage/*
 pkg/cmd/release/sign/*
 pkg/cmd/release/publish/*
+pkg/cmd/release/await/*
 pkg/cmd/release/refresh/*

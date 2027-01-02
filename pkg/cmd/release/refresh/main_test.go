@@ -161,25 +161,8 @@ func release(t *testing.T, r *releasetest.Repository, now time.Time) {
 	}}, nil, now)
 	require.NoError(t, err)
 
-	for _, name := range []string{"ci", "alice"} {
-		signature, err := r.Sign(role, name)
-		require.NoError(t, err)
-
-		role.Signatures = append(role.Signatures, signature)
-	}
-
-	content, err := role.ToBytes(false)
-	require.NoError(t, err)
-
-	p, root := publisher(t, r, now)
-	signer, err := online.New(root, r.Keys["online"])
-	require.NoError(t, err)
-	require.NoError(t, p.Publish(t.Context(), func(ctx context.Context, published publish.Published) (publish.Release, error) {
-		next, err := signer.Release(ctx, published, "widget", content, now)
-		next.Files = fstest.MapFS{"widget_1.0.0_linux_amd64.tar.gz": {Data: []byte("one")}}
-
-		return next, err
-	}))
+	files := fstest.MapFS{"widget_1.0.0_linux_amd64.tar.gz": {Data: []byte("one")}}
+	require.NoError(t, r.Release(t.Context(), role, files, now, "ci", "alice"))
 }
 
 func TestWhoMayRefresh(t *testing.T) {

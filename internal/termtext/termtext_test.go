@@ -53,3 +53,11 @@ func TestIsTerminal_NotForAFileOrABuffer(t *testing.T) {
 		t.Error("a file or a buffer was taken for a terminal")
 	}
 }
+
+func TestLine(t *testing.T) {
+	t.Parallel()
+
+	if got, want := termtext.Line(" one\n\n\ttwo\r\n\x1b[2Jthree "), `one two \x1b[2Jthree`; got != want {
+		t.Errorf("Line() = %q; want %q", got, want)
+	}
+}

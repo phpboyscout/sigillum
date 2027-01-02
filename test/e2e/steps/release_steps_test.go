@@ -1,6 +1,7 @@
 package steps_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"testing/fstest"
 	"time"
 
 	"github.com/cucumber/godog"
@@ -19,6 +21,7 @@ import (
 
 	"gitlab.com/phpboyscout/sigillum/internal/releasetest"
 	"gitlab.com/phpboyscout/sigillum/internal/staging"
+	"gitlab.com/phpboyscout/sigillum/pkg/countersign"
 )
 
 const stagingFolder = "staging"
@@ -29,6 +32,9 @@ func registerReleaseSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.Given(`^"([^"]*)" "([^"]*)" is published for "([^"]*)"$`, w.haveReleased)
 	ctx.When(`^"([^"]*)" approves the staged release of "([^"]*)"$`, w.approveRelease)
 	ctx.When(`^I publish "([^"]*)"$`, w.publishRelease)
+	ctx.When(`^I await "([^"]*)"$`, w.awaitRelease)
+	ctx.When(`^the notary publishes the staged release of "([^"]*)"$`, w.notaryPublishes)
+	ctx.When(`^the notary refuses the staged release of "([^"]*)" because "([^"]*)"$`, w.notaryRefuses)
 	ctx.When(`^I refresh the repository$`, w.refreshRepository)
 	ctx.Then(`^the command exits with code (\d+)$`, w.commandExitsWith)
 	ctx.Then(`^an installed "([^"]*)" on "([^"]*)" can update to "([^"]*)"$`, w.installedCanUpdate)
@@ -179,6 +185,44 @@ func (w *world) withOnlineKey(args ...string) error {
 // publishRelease doesn't wait, because whoever signs has signed by now.
 func (w *world) publishRelease(product string) error {
 	return w.withOnlineKey("release", "publish", product, "--staging", stagingFolder, "--timeout", "1ms")
+}
+
+// awaitRelease doesn't wait, because the notary has decided by now.
+func (w *world) awaitRelease(ctx context.Context, product string) error {
+	return w.inStaging(ctx, product, func(_ *staging.Store, change staging.Change) error {
+		return w.run("release", "await", product, "--role", change.Hash, "--timeout", "1ms",
+			"--repository", publishedFolder, "--staging", stagingFolder, "--root", "root.json")
+	})
+}
+
+func (w *world) notaryPublishes(ctx context.Context, product string) error {
+	return w.inStaging(ctx, product, func(store *staging.Store, change staging.Change) error {
+		archives := fstest.MapFS{}
+
+		for name, file := range change.Role.Signed.Targets {
+			if !strings.HasSuffix(name, ".tar.gz") {
+				continue // it says which release is the newest
+			}
+
+			var content bytes.Buffer
+			if err := store.OpenFile(ctx, file.Hashes["sha256"].String(), file.Length, &content); err != nil {
+				return err
+			}
+
+			archives[name] = &fstest.MapFile{Data: content.Bytes()}
+		}
+
+		return w.repository.Release(ctx, change.Role, archives, time.Now(), "ci", "alice", "notary")
+	})
+}
+
+func (w *world) notaryRefuses(ctx context.Context, product, reason string) error {
+	return w.inStaging(ctx, product, func(_ *staging.Store, change staging.Change) error {
+		return w.repository.Stop(countersign.Outcome{
+			Product: product, Version: "1.0.0", Role: change.Hash, Result: countersign.Refused,
+			Reason: reason, Created: time.Now().UTC(),
+		}, change.Hash, "notary")
+	})
 }
 
 func (w *world) refreshRepository() error { return w.withOnlineKey("release", "refresh") }

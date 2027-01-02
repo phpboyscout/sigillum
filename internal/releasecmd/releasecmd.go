@@ -151,6 +151,12 @@ func withoutQuery(place string) string {
 	return parsed.Scheme + "://" + parsed.Host + parsed.Path
 }
 
+const (
+	// outcomes is where the notary says why a change stopped (spec 0010 D6).
+	outcomes   = "records/outcomes/"
+	maxOutcome = 1 << 20
+)
+
 // Live is a repository that is open.
 type Live struct {
 	*publish.Publisher
@@ -198,8 +204,17 @@ func (l *Live) Close() { _ = l.bucket.Close() }
 
 // RoleFile is a role file in the repository, published or not. It is nil if there is none.
 func (l *Live) RoleFile(ctx context.Context, product string, version int64) ([]byte, error) {
-	name := fmt.Sprintf("%d.%s.json", version, product)
+	return l.file(ctx, fmt.Sprintf("%d.%s.json", version, product), tuf.MaxTargetsSize)
+}
 
+// Outcome is what the notary published about a change that it stopped, still sealed. It is nil
+// if there is none. Anyone who can write to the bucket can put a file there.
+func (l *Live) Outcome(ctx context.Context, role string) ([]byte, error) {
+	return l.file(ctx, outcomes+role+".json", maxOutcome)
+}
+
+// file is nil if there is none. One over the limit is cut short, and then can't be read.
+func (l *Live) file(ctx context.Context, name string, limit int64) ([]byte, error) {
 	reader, err := l.bucket.NewReader(ctx, name, nil)
 	if gcerrors.Code(err) == gcerrors.NotFound {
 		return nil, nil
@@ -211,7 +226,7 @@ func (l *Live) RoleFile(ctx context.Context, product string, version int64) ([]b
 
 	defer func() { _ = reader.Close() }()
 
-	content, err := io.ReadAll(io.LimitReader(reader, tuf.MaxTargetsSize+1))
+	content, err := io.ReadAll(io.LimitReader(reader, limit+1))
 
 	return content, errors.Wrap(err, name)
 }

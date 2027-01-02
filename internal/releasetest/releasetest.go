@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"encoding/pem"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -26,6 +27,9 @@ import (
 	"gitlab.com/phpboyscout/go/signing-tuf/publish/folder"
 	"gitlab.com/phpboyscout/go/signing-tuf/repo"
 	"gitlab.com/phpboyscout/go/signing-tuf/signer"
+
+	"gitlab.com/phpboyscout/sigillum/internal/online"
+	"gitlab.com/phpboyscout/sigillum/pkg/countersign"
 )
 
 // Product is the one product that the repository has.
@@ -173,7 +177,9 @@ func Publish(ctx context.Context, dir string, now time.Time, options ...Option) 
 		return nil, errors.Wrap(err, "the root")
 	}
 
-	return r, r.publish(ctx, release, now)
+	return r, r.publish(ctx, release.Roots[0], now, func(context.Context, publish.Published) (publish.Release, error) {
+		return release, nil
+	})
 }
 
 func (r *Repository) first(now time.Time) (publish.Release, error) {
@@ -237,7 +243,7 @@ func (r *Repository) first(now time.Time) (publish.Release, error) {
 	}, err
 }
 
-func (r *Repository) publish(ctx context.Context, release publish.Release, now time.Time) error {
+func (r *Repository) publish(ctx context.Context, root []byte, now time.Time, build publish.Build) error {
 	bucket, err := folder.Open(r.Dir)
 	if err != nil {
 		return errors.Wrap(err, "the folder")
@@ -246,15 +252,13 @@ func (r *Repository) publish(ctx context.Context, release publish.Release, now t
 	defer func() { _ = bucket.Close() }()
 
 	publisher, err := publish.New(publish.Config{
-		Bucket: bucket, Provider: folder.Provider, Root: release.Roots[0], Now: func() time.Time { return now },
+		Bucket: bucket, Provider: folder.Provider, Root: root, Now: func() time.Time { return now },
 	})
 	if err != nil {
 		return errors.Wrap(err, "the repository")
 	}
 
-	return errors.Wrap(publisher.Publish(ctx, func(context.Context, publish.Published) (publish.Release, error) {
-		return release, nil
-	}), "publishing")
+	return errors.Wrap(publisher.Publish(ctx, build), "publishing")
 }
 
 func sign[T metadata.Roles](role *metadata.Metadata[T], key *ecdsa.PrivateKey) ([]byte, error) {
@@ -270,6 +274,66 @@ func sign[T metadata.Roles](role *metadata.Metadata[T], key *ecdsa.PrivateKey) (
 	content, err := role.ToBytes(false)
 
 	return content, errors.Wrap(err, "writing")
+}
+
+// Release publishes a role of widget's as whoever holds the online key would, signed by the named
+// keys. Files are the archives that aren't published yet.
+func (r *Repository) Release(
+	ctx context.Context, role *metadata.Metadata[metadata.TargetsType], files fs.FS, now time.Time, signers ...string,
+) error {
+	signed := &metadata.Metadata[metadata.TargetsType]{Signed: role.Signed}
+
+	for _, name := range signers {
+		signature, err := r.Sign(role, name)
+		if err != nil {
+			return err
+		}
+
+		signed.Signatures = append(signed.Signatures, signature)
+	}
+
+	content, err := signed.ToBytes(false)
+	if err != nil {
+		return errors.Wrap(err, "the role")
+	}
+
+	rootJSON, err := os.ReadFile(r.Root)
+	if err != nil {
+		return errors.Wrap(err, "the root")
+	}
+
+	root, err := repo.Read[metadata.RootType]("the root", rootJSON)
+	if err != nil {
+		return errors.Wrap(err, "the root")
+	}
+
+	key, err := online.New(root, r.Keys["online"])
+	if err != nil {
+		return err //nolint:wrapcheck // names the key already
+	}
+
+	return r.publish(ctx, rootJSON, now, func(ctx context.Context, published publish.Published) (publish.Release, error) {
+		release, err := key.Release(ctx, published, Product, content, now)
+		release.Files = files
+
+		return release, err //nolint:wrapcheck // says which file
+	})
+}
+
+// Stop publishes an outcome as the notary would, signed by the named key, in the place for
+// the role with that hash.
+func (r *Repository) Stop(outcome countersign.Outcome, role, name string) error {
+	sealed, err := countersign.Seal(outcome, r.IDs[name], r.Keys[name])
+	if err != nil {
+		return errors.Wrap(err, "the outcome")
+	}
+
+	dir := filepath.Join(r.Dir, "records", "outcomes")
+	if err := os.MkdirAll(dir, folders); err != nil {
+		return errors.Wrap(err, "the outcomes")
+	}
+
+	return errors.Wrap(os.WriteFile(filepath.Join(dir, role+".json"), sealed, private), "the outcome")
 }
 
 // Build writes what a release build leaves behind: an archive for each platform, such as

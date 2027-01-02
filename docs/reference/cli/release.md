@@ -12,6 +12,7 @@ to agents over MCP.
 ```text
 sigillum release stage <product> <version> --commit <id> [--dir dist] [--checksums checksums.txt] [--channel stable]
 sigillum release sign <product> --backend <backend> --key-id <key> [--role <hash>]
+sigillum release await <product> [--role <hash>] [--timeout 45m]
 sigillum release publish <product> --backend <backend> --online-key-id <key> [--role <hash>] [--timeout 45m]
 sigillum release refresh --backend <backend> --online-key-id <key>
 ```
@@ -124,6 +125,29 @@ someone who can replace what was staged could have their own change signed.
 | A key that the repository doesn't list as the pipeline's | Its signature wouldn't count. |
 | An approver's key, or the notary's | They have to look at a change before they sign it. |
 | A key that is being replaced | Nothing new may be signed with it. |
+
+## `release await`
+
+Wait until the notary publishes a staged change, or stops it. It is for a product with a
+notary, and refuses any other. Use [`release publish`](#release-publish) for those.
+
+It signs and changes nothing, so a job that ran out of time can be run again.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--role` | *(none)* | Hash of the change you mean. Without it, one is chosen [as for `release sign`](#which-change-is-signed). Always pass it in a pipeline. |
+| `--timeout` | `45m` | How long to wait. |
+
+| Code | Meaning |
+|------|---------|
+| `0` | Published. A release that went out before `await` started is found only if `--role` names it. |
+| `1` | It failed, or the repository has an outcome that the notary didn't write for this change. |
+| `10` | The notary refused it. The message gives its reason. |
+| `11` | Out of time, still waiting for the notary or an approver. |
+| `12` | Stopped: an approver braked it, a newer change replaced it, it waited too long, or something else was published first. |
+
+The reason may quote the source under review, so it is printed on one line with any
+control characters written out.
 
 ## `release publish`
 

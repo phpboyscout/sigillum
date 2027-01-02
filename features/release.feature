@@ -88,6 +88,37 @@ Feature: Releasing through a TUF repository
     Then the command fails
     And stderr mentions "a notary publishes this repository"
 
+  Scenario: The pipeline waits for the notary to publish
+    Given an empty working directory
+    And a TUF repository with a notary that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And I await "widget"
+    Then the command exits with code 11
+    When the notary publishes the staged release of "widget"
+    And I await "widget"
+    Then the command succeeds
+    And stdout mentions "Published widget"
+
+  Scenario: The notary refuses a release
+    Given an empty working directory
+    And a TUF repository with a notary that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And the notary refuses the staged release of "widget" because "the rebuild differs"
+    And I await "widget"
+    Then the command exits with code 10
+    And stderr mentions "the rebuild differs"
+
+  Scenario: There is no notary to wait for
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And I await "widget"
+    Then the command fails
+    And stderr mentions "no notary publishes that product"
+
   Scenario: A daily refresh
     Given an empty working directory
     And a TUF repository that lists "widget"

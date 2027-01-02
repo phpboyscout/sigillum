@@ -8,6 +8,7 @@ import (
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go-tool-base/pkg/setup"
 
+	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/await"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/publish"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/refresh"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/sign"
@@ -25,7 +26,7 @@ func NewCmdRelease(p *props.Props) *setup.Command {
 	})
 
 	for _, sub := range []*setup.Command{
-		stage.NewCmdStage(p), sign.NewCmdSign(p), publish.NewCmdPublish(p), refresh.NewCmdRefresh(p),
+		stage.NewCmdStage(p), sign.NewCmdSign(p), await.NewCmdAwait(p), publish.NewCmdPublish(p), refresh.NewCmdRefresh(p),
 	} {
 		cmd.Register(setup.ExcludeFromMCP(sub))
 	}

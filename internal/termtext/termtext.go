@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -52,6 +53,14 @@ func Escape(text []byte) ([]byte, bool) {
 	}
 
 	return out.Bytes(), escaped
+}
+
+// Line is Escape for text that has to stay on one line, so that it can't pass for output of
+// our own.
+func Line(text string) string {
+	line, _ := Escape([]byte(strings.Join(strings.Fields(text), " ")))
+
+	return string(line)
 }
 
 func allowed(r rune, next []byte) bool {
