@@ -2,14 +2,19 @@ package steps_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/cucumber/godog"
 
+	"gitlab.com/phpboyscout/go/signing-tuf/client"
 	"gitlab.com/phpboyscout/go/signing-tuf/publish/folder"
 
 	"gitlab.com/phpboyscout/sigillum/internal/releasetest"
@@ -20,6 +25,13 @@ const stagingFolder = "staging"
 
 func registerReleaseSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.Given(`^a TUF repository that lists "([^"]*)"$`, w.haveRepository)
+	ctx.Given(`^a TUF repository with a notary that lists "([^"]*)"$`, w.haveRepositoryWithNotary)
+	ctx.Given(`^"([^"]*)" "([^"]*)" is published for "([^"]*)"$`, w.haveReleased)
+	ctx.When(`^"([^"]*)" approves the staged release of "([^"]*)"$`, w.approveRelease)
+	ctx.When(`^I publish "([^"]*)"$`, w.publishRelease)
+	ctx.When(`^I refresh the repository$`, w.refreshRepository)
+	ctx.Then(`^the command exits with code (\d+)$`, w.commandExitsWith)
+	ctx.Then(`^an installed "([^"]*)" on "([^"]*)" can update to "([^"]*)"$`, w.installedCanUpdate)
 	ctx.Given(`^a build for "([^"]*)"$`, w.haveBuild)
 	ctx.Given(`^the project's \.sigillum\.yaml says where the buckets are$`, w.projectSaysWhere)
 	ctx.When(`^I move those settings to my own config$`, w.iSayWhere)
@@ -33,6 +45,14 @@ func registerReleaseSteps(ctx *godog.ScenarioContext, w *world) {
 }
 
 func (w *world) haveRepository(ctx context.Context, product string) error {
+	return w.makeRepository(ctx, product)
+}
+
+func (w *world) haveRepositoryWithNotary(ctx context.Context, product string) error {
+	return w.makeRepository(ctx, product, releasetest.WithNotary())
+}
+
+func (w *world) makeRepository(ctx context.Context, product string, options ...releasetest.Option) error {
 	if product != releasetest.Product {
 		return fmt.Errorf("the repository only lists %s", releasetest.Product)
 	}
@@ -43,7 +63,7 @@ func (w *world) haveRepository(ctx context.Context, product string) error {
 
 	var err error
 
-	w.repository, err = releasetest.Publish(ctx, w.dir, time.Now())
+	w.repository, err = releasetest.Publish(ctx, w.dir, time.Now(), options...)
 
 	return err
 }
@@ -97,11 +117,11 @@ func (w *world) signRelease(name, product string) error {
 		"--repository", publishedFolder, "--staging", stagingFolder, "--root", "root.json")
 }
 
-// staged is the one change in staging, with the signatures that count.
-func (w *world) staged(ctx context.Context, product string) (*staging.Role, error) {
+// inStaging calls do with the one change in staging.
+func (w *world) inStaging(ctx context.Context, product string, do func(*staging.Store, staging.Change) error) error {
 	bucket, err := folder.Open(w.path(stagingFolder))
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	defer func() { _ = bucket.Close() }()
@@ -110,14 +130,120 @@ func (w *world) staged(ctx context.Context, product string) (*staging.Role, erro
 
 	changes, err := store.Changes(ctx, product)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	if len(changes) != 1 {
-		return nil, fmt.Errorf("staging holds %d changes", len(changes))
+		return fmt.Errorf("staging holds %d changes", len(changes))
 	}
 
-	return store.Signed(ctx, w.repository.Targets, changes[0])
+	return do(store, changes[0])
+}
+
+// staged is the one change in staging, with the signatures that count.
+func (w *world) staged(ctx context.Context, product string) (*staging.Role, error) {
+	var role *staging.Role
+
+	err := w.inStaging(ctx, product, func(store *staging.Store, change staging.Change) error {
+		var err error
+
+		role, err = store.Signed(ctx, w.repository.Targets, change)
+
+		return err
+	})
+
+	return role, err
+}
+
+func (w *world) approveRelease(ctx context.Context, name, product string) error {
+	return w.inStaging(ctx, product, func(store *staging.Store, change staging.Change) error {
+		signature, err := w.repository.Sign(change.Role, name)
+		if err != nil {
+			return err
+		}
+
+		return store.PutSignature(ctx, w.repository.Targets, change, signature)
+	})
+}
+
+func (w *world) withOnlineKey(args ...string) error {
+	key, err := w.repository.KeyFile("online")
+	if err != nil {
+		return err
+	}
+
+	return w.run(append(args, "--backend", "local", "--online-key-id", key,
+		"--repository", publishedFolder, "--root", "root.json")...)
+}
+
+// publishRelease doesn't wait, because whoever signs has signed by now.
+func (w *world) publishRelease(product string) error {
+	return w.withOnlineKey("release", "publish", product, "--staging", stagingFolder, "--timeout", "1ms")
+}
+
+func (w *world) refreshRepository() error { return w.withOnlineKey("release", "refresh") }
+
+func (w *world) haveReleased(ctx context.Context, product, version, platforms string) error {
+	for _, step := range []func() error{
+		func() error { return w.haveBuild(platforms) },
+		func() error { return w.stageRelease(product, version) },
+		func() error { return w.signRelease("ci", product) },
+		func() error { return w.approveRelease(ctx, "alice", product) },
+		func() error { return w.publishRelease(product) },
+		w.commandSucceeds,
+	} {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (w *world) commandExitsWith(code int) error {
+	var exit *exec.ExitError
+	if !errors.As(w.exitErr, &exit) || exit.ExitCode() != code {
+		return fmt.Errorf("the command ended with %w, not code %d\nstderr: %s", w.exitErr, code, w.stderr)
+	}
+
+	return nil
+}
+
+// installedCanUpdate asks the client library that installed tools use, over HTTP.
+func (w *world) installedCanUpdate(ctx context.Context, product, platform, version string) error {
+	server := httptest.NewServer(http.FileServer(http.Dir(w.path(publishedFolder))))
+	defer server.Close()
+
+	root, err := os.ReadFile(w.path("root.json"))
+	if err != nil {
+		return err
+	}
+
+	store, err := os.MkdirTemp(w.dir, "installed-")
+	if err != nil {
+		return err
+	}
+
+	tool, err := client.New(client.Config{
+		Root: root, URL: server.URL, Store: client.NewFileStore(store),
+		Minimum: client.Minimum{AcceptNoNotary: true},
+	})
+	if err != nil {
+		return err
+	}
+
+	system, arch, _ := strings.Cut(platform, "/")
+
+	newest, err := tool.Newest(ctx, client.Platform{Product: product, Channel: "stable", OS: system, Arch: arch})
+	if err != nil {
+		return err
+	}
+
+	if newest.Release.Version != version {
+		return fmt.Errorf("the newest for %s is %q", platform, newest.Release.Version)
+	}
+
+	return nil
 }
 
 func (w *world) stagedReleaseLists(ctx context.Context, product, file string) error {

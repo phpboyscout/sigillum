@@ -16,9 +16,9 @@ Two files are signed by keys that stay offline:
   the timestamp. Every installed tool starts from a copy of it.
 - The **top-level targets** list each product and who may sign its releases.
 
-sigillum can't publish these files yet. Its `release` commands are still being
-built. Until then, publish them with
-[go/signing-tuf](https://gitlab.com/phpboyscout/go/signing-tuf).
+sigillum can't publish these two files yet. Until it can, publish them with
+[go/signing-tuf](https://gitlab.com/phpboyscout/go/signing-tuf). After that,
+[publish your releases](publish-releases-without-a-notary.md).
 
 ## Before you start
 
@@ -68,7 +68,8 @@ products:
 ```
 
 With no notary, add `notary: none` to each product and leave out `notary_key`.
-Either every product has no notary, or none of them does. The
+Either every product has no notary, or none of them does. Read
+[what you give up](publish-releases-without-a-notary.md#what-you-give-up) first. The
 [reference](../reference/cli/root.md#the-plan) has every field.
 
 ## 3. Prepare the files

@@ -237,3 +237,15 @@ commands:
         hashes:
           cmd.go: ""
         mcp_enabled: false
+      - name: publish
+        description: Publish a staged release once it is signed, where there is no notary
+        args: ExactArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
+      - name: refresh
+        description: Sign a new timestamp, where there is no notary
+        args: NoArgs
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false

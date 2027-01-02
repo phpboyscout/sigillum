@@ -27,7 +27,7 @@ var ErrKey = errors.NewSentinel("sigillum.release.sign.key", "that key can't sig
 func RunSign(cmd *cobra.Command, p *props.Props, opts *SignOptions) error {
 	ctx, now := cmd.Context(), time.Now()
 
-	product, err := releasecmd.Published(ctx, p, cmd, opts.Product, now)
+	product, err := releasecmd.Published(ctx, p, cmd, opts.Product)
 	if err != nil {
 		return err //nolint:wrapcheck // names the setting already
 	}

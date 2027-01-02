@@ -35,6 +35,9 @@ type Product struct {
 	Targets *Role
 	// Role is the product's own, and nil before its first release.
 	Role *Role
+	// Number is the lowest version the next role can have. It is usually one more than Role's, but
+	// a publication that never finished leaves its number used.
+	Number int64
 }
 
 // Find picks a product out of the published roles, which have been verified.
@@ -49,7 +52,12 @@ func Find(targets, role *Role, product string) (Product, error) {
 		return Product{}, errors.Wrapf(ErrProduct, "the top-level targets don't list %q", product)
 	}
 
-	return Product{Layout: layouts[i], Targets: targets, Role: role}, nil
+	found := Product{Layout: layouts[i], Targets: targets, Role: role, Number: 1}
+	if role != nil {
+		found.Number = role.Signed.Version + 1
+	}
+
+	return found, nil
 }
 
 // Next is a role that isn't signed yet, and what it does to the older releases.
@@ -90,12 +98,7 @@ func (p Product) Release(files []repo.File, now time.Time) (Next, error) {
 		}
 	}
 
-	number := int64(1)
-	if p.Role != nil {
-		number = p.Role.Signed.Version + 1
-	}
-
-	next.Role, err = repo.NewProduct(p.Layout, number, append(older, files...), floor, now)
+	next.Role, err = repo.NewProduct(p.Layout, p.Number, append(older, files...), floor, now)
 
 	return next, errors.Wrapf(err, "building the next role of %s", p.Layout.Product)
 }

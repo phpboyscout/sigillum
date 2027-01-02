@@ -41,6 +41,60 @@ Feature: Releasing through a TUF repository
     And stderr mentions "can't sign for the pipeline"
     And the staged release of "widget" is signed by ""
 
+  Scenario: A release goes out once an approver has signed it
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And a build for "Linux_x86_64, Darwin_arm64"
+    When I stage "widget" "1.0.0"
+    And "ci" signs the staged release of "widget"
+    And "alice" approves the staged release of "widget"
+    And I publish "widget"
+    Then the command succeeds
+    And stdout mentions "Published widget"
+    And an installed "widget" on "linux/amd64" can update to "1.0.0"
+    And an installed "widget" on "darwin/arm64" can update to "1.0.0"
+
+  Scenario: Nothing goes out without an approver
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And "ci" signs the staged release of "widget"
+    And I publish "widget"
+    Then the command exits with code 11
+    And nothing of "widget" is published
+
+  Scenario: A platform the next release leaves out
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And "widget" "1.0.0" is published for "Linux_x86_64, Darwin_arm64"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.1.0"
+    Then the command succeeds
+    And stdout mentions "darwin/arm64"
+
+  Scenario: A repository that a notary publishes
+    Given an empty working directory
+    And a TUF repository with a notary that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And "ci" signs the staged release of "widget"
+    And "alice" approves the staged release of "widget"
+    And I publish "widget"
+    Then the command fails
+    And stderr mentions "a notary publishes this repository"
+    And nothing of "widget" is published
+    When I refresh the repository
+    Then the command fails
+    And stderr mentions "a notary publishes this repository"
+
+  Scenario: A daily refresh
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    When I refresh the repository
+    Then the command succeeds
+    And stdout mentions "Refreshed the timestamp"
+
   Scenario: A mistyped repository isn't taken for a new one
     Given an empty working directory
     And a TUF repository that lists "widget"

@@ -29,15 +29,21 @@ const maxInstanceNameLen = 24
 // AddBackendFlags adds the required --backend and --key-id flags, then one flag
 // per setting of each linked backend.
 func AddBackendFlags(cmd *cobra.Command, selector, keyID *string) {
+	AddBackendFlagsFor(cmd, flagKeyID, selector, keyID)
+}
+
+// AddBackendFlagsFor is AddBackendFlags with another name for --key-id, for a command
+// where that wouldn't say which key is meant.
+func AddBackendFlagsFor(cmd *cobra.Command, keyFlag string, selector, keyID *string) {
 	fs := cmd.Flags()
 
 	fs.StringVar(selector, flagBackend, "", fmt.Sprintf(
 		"Signing backend: <type> or <type>:<instance>[?k=v] (required). Compiled-in types: %s",
 		strings.Join(signing.Names(), ", ")))
-	fs.StringVar(keyID, flagKeyID, "", keyIDUsage)
+	fs.StringVar(keyID, keyFlag, "", keyIDUsage)
 
 	_ = cmd.MarkFlagRequired(flagBackend)
-	_ = cmd.MarkFlagRequired(flagKeyID)
+	_ = cmd.MarkFlagRequired(keyFlag)
 
 	addSettingFlags(fs)
 }

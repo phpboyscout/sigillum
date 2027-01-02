@@ -4,18 +4,21 @@ package releasecmd
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/theupdateframework/go-tuf/v2/metadata"
 	"gocloud.dev/blob"
+	"gocloud.dev/gcerrors"
 
 	"gitlab.com/phpboyscout/go-tool-base/pkg/props"
 	"gitlab.com/phpboyscout/go/errors"
+	tuf "gitlab.com/phpboyscout/go/signing-tuf"
 	"gitlab.com/phpboyscout/go/signing-tuf/publish"
 	"gitlab.com/phpboyscout/go/signing-tuf/publish/folder"
 	"gitlab.com/phpboyscout/go/signing-tuf/repo"
@@ -148,45 +151,102 @@ func withoutQuery(place string) string {
 	return parsed.Scheme + "://" + parsed.Host + parsed.Path
 }
 
-// Published reads what clients see now, checked against the root you trust, and picks
-// out one product.
-func Published(ctx context.Context, p *props.Props, cmd *cobra.Command, product string, now time.Time) (nextrole.Product, error) {
+// Live is a repository that is open.
+type Live struct {
+	*publish.Publisher
+
+	// Root is the one the user trusts.
+	Root *metadata.Metadata[metadata.RootType]
+
+	bucket *blob.Bucket
+}
+
+// Connect opens the repository, to be checked against the root the user trusts.
+func Connect(ctx context.Context, p *props.Props, cmd *cobra.Command) (*Live, error) {
 	path, err := Root.Value(p, cmd)
 	if err != nil {
-		return nextrole.Product{}, err
+		return nil, err
 	}
 
-	root, err := os.ReadFile(path) //nolint:gosec // the person running it names the file
+	content, err := os.ReadFile(path) //nolint:gosec // the person running it names the file
 	if err != nil {
-		return nextrole.Product{}, errors.Wrapf(err, "--%s", Root.Flag)
+		return nil, errors.Wrapf(err, "--%s", Root.Flag)
+	}
+
+	root, err := repo.Read[metadata.RootType]("the root", content)
+	if err != nil {
+		return nil, errors.Wrapf(err, "--%s", Root.Flag)
 	}
 
 	bucket, provider, err := Repository.Open(ctx, p, cmd)
 	if err != nil {
-		return nextrole.Product{}, err
+		return nil, err
 	}
 
-	defer func() { _ = bucket.Close() }()
-
-	publisher, err := publish.New(publish.Config{
-		Bucket: bucket, Provider: provider, Root: root, Now: func() time.Time { return now },
-	})
+	publisher, err := publish.New(publish.Config{Bucket: bucket, Provider: provider, Root: content})
 	if err != nil {
-		return nextrole.Product{}, errors.Wrap(err, "setting up the repository")
+		_ = bucket.Close()
+
+		return nil, errors.Wrap(err, "setting up the repository")
 	}
 
-	published, err := publisher.Read(ctx)
+	return &Live{Publisher: publisher, Root: root, bucket: bucket}, nil
+}
+
+// Close closes the repository's bucket.
+func (l *Live) Close() { _ = l.bucket.Close() }
+
+// RoleFile is a role file in the repository, published or not. It is nil if there is none.
+func (l *Live) RoleFile(ctx context.Context, product string, version int64) ([]byte, error) {
+	name := fmt.Sprintf("%d.%s.json", version, product)
+
+	reader, err := l.bucket.NewReader(ctx, name, nil)
+	if gcerrors.Code(err) == gcerrors.NotFound {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, errors.Wrap(err, name)
+	}
+
+	defer func() { _ = reader.Close() }()
+
+	content, err := io.ReadAll(io.LimitReader(reader, tuf.MaxTargetsSize+1))
+
+	return content, errors.Wrap(err, name)
+}
+
+// Product reads what clients see now, and picks out one product.
+func (l *Live) Product(ctx context.Context, product string) (nextrole.Product, error) {
+	published, err := l.Read(ctx)
 	if err != nil {
 		return nextrole.Product{}, errors.Wrap(err, "reading the repository")
 	}
 
-	return find(published, product)
+	return Find(ctx, published, product)
 }
 
-func find(published publish.Published, product string) (nextrole.Product, error) {
+// Published opens the repository only to read one product.
+func Published(ctx context.Context, p *props.Props, cmd *cobra.Command, product string) (nextrole.Product, error) {
+	live, err := Connect(ctx, p, cmd)
+	if err != nil {
+		return nextrole.Product{}, err
+	}
+
+	defer live.Close()
+
+	return live.Product(ctx, product)
+}
+
+func nothingPublished() error {
+	return errors.WithHint(ErrNothingPublished,
+		"The root and the top-level targets have to be published before the first release. See sigillum root.")
+}
+
+// Find picks one product out of what is published.
+func Find(ctx context.Context, published publish.Published, product string) (nextrole.Product, error) {
 	if published.Targets == nil {
-		return nextrole.Product{}, errors.WithHint(ErrNothingPublished,
-			"The root and the top-level targets have to be published before the first release. See sigillum root.")
+		return nextrole.Product{}, nothingPublished()
 	}
 
 	targets, err := repo.Read[metadata.TargetsType]("the top-level targets", published.Targets)
@@ -202,5 +262,12 @@ func find(published publish.Published, product string) (nextrole.Product, error)
 		}
 	}
 
-	return nextrole.Find(targets, role, product) //nolint:wrapcheck // names the product already
+	found, err := nextrole.Find(targets, role, product)
+	if err != nil {
+		return nextrole.Product{}, err //nolint:wrapcheck // names the product already
+	}
+
+	found.Number, err = published.NextVersion(ctx, product)
+
+	return found, errors.Wrap(err, "numbering the role")
 }

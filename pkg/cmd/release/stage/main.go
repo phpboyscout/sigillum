@@ -34,7 +34,7 @@ func RunStage(cmd *cobra.Command, p *props.Props, opts *StageOptions) error {
 
 	defer func() { _ = files.Close() }()
 
-	product, err := releasecmd.Published(ctx, p, cmd, opts.Product, now)
+	product, err := releasecmd.Published(ctx, p, cmd, opts.Product)
 	if err != nil {
 		return err //nolint:wrapcheck // names the setting already
 	}

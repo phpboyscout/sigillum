@@ -12,6 +12,8 @@ to agents over MCP.
 ```text
 sigillum release stage <product> <version> --commit <id> [--dir dist] [--checksums checksums.txt] [--channel stable]
 sigillum release sign <product> --backend <backend> --key-id <key> [--role <hash>]
+sigillum release publish <product> --backend <backend> --online-key-id <key> [--role <hash>] [--timeout 45m]
+sigillum release refresh --backend <backend> --online-key-id <key>
 ```
 
 Who may sign each product is read from the repository's signed files, never from a
@@ -107,7 +109,8 @@ Running it again changes nothing.
 ### Which change is signed
 
 A change could be next if its version number follows the published one and it hasn't
-expired. If staging holds one, that one is signed. If it holds several, none is, and
+expired. An interrupted publication can leave a number used, and then the next one up
+counts too. If staging holds one, that one is signed. If it holds several, none is, and
 the error lists them. sigillum never picks the newest, because another pipeline may
 have staged it.
 
@@ -121,3 +124,59 @@ someone who can replace what was staged could have their own change signed.
 | A key that the repository doesn't list as the pipeline's | Its signature wouldn't count. |
 | An approver's key, or the notary's | They have to look at a change before they sign it. |
 | A key that is being replaced | Nothing new may be signed with it. |
+
+## `release publish`
+
+Wait until a staged change has every signature it needs, then publish it. It is for a
+repository with no notary.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--backend` | *(required)* | Signing backend, as for [`sign`](sign.md). Its own flags work here too. |
+| `--online-key-id` | *(required)* | The repository's online key, as that backend names it. |
+| `--role` | *(none)* | Hash of the change you mean. Without it, one is chosen [as for `release sign`](#which-change-is-signed). Always pass it in a pipeline. |
+| `--timeout` | `45m` | How long to wait for the signatures. |
+
+The exit code says what happened:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Published, now or by an earlier run. It finds an earlier run's release only if `--role` names it. |
+| `1` | It failed: a network, configuration or signature problem. |
+| `11` | Out of time, still waiting for a signature. Run it again to carry on. |
+| `12` | Stopped. Something else was published first, or the release expired. Stage it again. |
+
+If two pipelines publish at once, the first wins, and the other ends with code 12. If a
+run is interrupted, clients still see the release before it, and running it again
+finishes the job.
+
+### What is checked before anything is uploaded
+
+- The signatures, against the repository's signed policy.
+- The role's number and expiry, and that each "latest" entry names the newest version.
+- The rule that an installed tool applies. So nothing is published that a tool built for
+  your policy would refuse.
+- Each archive's hash, as it is copied from staging and before it is uploaded.
+
+### What `publish` refuses
+
+| Refused | Why |
+|---------|-----|
+| A key that the root doesn't list for both the snapshot and the timestamp | Clients would refuse what it signs. |
+| A repository where any product has a notary, or is joining one | Only the notary publishes there. |
+| Any release while another product's role has expired | No new snapshot can list an expired role. The error names the product. |
+
+## `release refresh`
+
+Sign a new timestamp, which lasts 14 days. Run it every day. Once the snapshot has less
+than 15 of its 30 days left, that is signed again too.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--backend` | *(required)* | Signing backend, as for [`sign`](sign.md). |
+| `--online-key-id` | *(required)* | The repository's online key. |
+
+It needs no `--staging`. It refuses the same keys and repositories as `release publish`.
+
+If a product's role has expired when the snapshot is due, the timestamp is still
+published, and the command ends with code 1 and names the product.

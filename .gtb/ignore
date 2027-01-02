@@ -56,3 +56,5 @@ pkg/cmd/ceremony/check/*
 pkg/cmd/release/*
 pkg/cmd/release/stage/*
 pkg/cmd/release/sign/*
+pkg/cmd/release/publish/*
+pkg/cmd/release/refresh/*

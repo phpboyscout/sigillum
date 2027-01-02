@@ -74,6 +74,19 @@ func WithRetiring(name string) Option {
 	}
 }
 
+// WithApprover adds another approver. One approval is still enough.
+func WithApprover(name string) Option {
+	return func(r *Repository) error {
+		if err := r.newKey(name); err != nil {
+			return err
+		}
+
+		r.Layout.Policy.Approvers = append(r.Layout.Policy.Approvers, []string{r.IDs[name]})
+
+		return nil
+	}
+}
+
 func (r *Repository) require(signer, name string) error {
 	if err := r.newKey(name); err != nil {
 		return err

@@ -24,7 +24,9 @@ func Could(change staging.Change, product nextrole.Product, now time.Time) bool 
 		published = product.Role.Signed.Version
 	}
 
-	return change.Role.Signed.Version == published+1 && change.Role.Signed.Expires.After(now)
+	version := change.Role.Signed.Version
+
+	return version > published && version <= product.Number && change.Role.Signed.Expires.After(now)
 }
 
 // Pick finds the change that is meant. It never guesses by time, because another pipeline may
@@ -74,4 +76,53 @@ func list(changes []staging.Change) string {
 	}
 
 	return strings.Join(out, ", ")
+}
+
+// PickOrPublished finds the change that a job has to publish or wait for, and reports true if it is
+// published already. That is only ever reported for a change named by hash, because without one
+// it may be another pipeline's. A named change may no longer be next: StillNext says so.
+func PickOrPublished(
+	ctx context.Context, store *staging.Store, product nextrole.Product, hash string, now time.Time,
+) (staging.Change, bool, error) {
+	published := ""
+
+	if product.Role != nil {
+		var err error
+		if published, err = staging.Name(product.Role); err != nil {
+			return staging.Change{}, false, errors.Wrap(err, "naming what is published")
+		}
+	}
+
+	switch hash {
+	case "":
+		change, err := Pick(ctx, store, product, "", now)
+		if errors.Is(err, ErrChange) && published != "" {
+			err = errors.WithHintf(err, "The published role is %s. If it is your release, pass that as --role.", published)
+		}
+
+		return change, false, err
+	case published:
+		return staging.Change{Product: product.Layout.Product, Hash: published, Role: product.Role}, true, nil
+	default:
+		change, err := store.Change(ctx, product.Layout.Product, hash)
+
+		return change, false, errors.Wrap(err, "--role")
+	}
+}
+
+// StillNext returns ErrStopped for a change that can't be published any more.
+func StillNext(product nextrole.Product, change staging.Change, now time.Time) error {
+	if Could(change, product, now) {
+		return nil
+	}
+
+	if !change.Role.Signed.Expires.After(now) {
+		return Stopped("it has expired")
+	}
+
+	if product.Role != nil && change.Role.Signed.Version < product.Role.Signed.Version {
+		return Stopped("a newer release is already published")
+	}
+
+	return Stopped("something else was published first, so stage it again")
 }

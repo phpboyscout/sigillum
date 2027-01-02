@@ -39,6 +39,9 @@ if you do not.
 
 - **[Hold a root ceremony](hold-a-root-ceremony.md)**: make the offline keys, say
   who may sign each product's releases, and replace a key that is lost or stolen.
+- **[Publish releases without a notary](publish-releases-without-a-notary.md)**: sign,
+  approve and publish each release from your pipeline, and keep the repository from
+  expiring.
 
 ## Rotating release keys
 
