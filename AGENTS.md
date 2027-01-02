@@ -60,6 +60,9 @@ Its direct toolkit dependencies say what it actually consumes:
   `go/signing-sigstore`. The commands in `pkg/cmd/sign` and `pkg/cmd/keys`
   are thin over them, with the shared flag and key-file handling in
   `internal/signcmd`. A change to a shape `go/signing` owns reaches here.
+- **`go/signing-tuf`**, so far only by `pkg/countersign`, the documents that
+  approvers and a notary exchange (spec 0010 D5). That package must not import a
+  cloud, model or plugin library, and a test checks it.
 - **`go/encryption`, `go/encryption-aws-kms`** for the encrypted-report half.
 - **`go/credentials`, `go/errorhandling`, `go/errors`** as the common spine.
 
