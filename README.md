@@ -71,7 +71,7 @@ in [`docs/explanation/what-sigillum-does-not-do.md`](docs/explanation/what-sigil
 ## Architecture
 
 The signing logic is upstream in the `go/signing` family of modules, and sigillum
-adds none of its own: its `sign`, `keys` and `revoke` commands are the command
+adds none of its own: its `sign`, `keys`, `revoke` and `root` commands are the command
 line over those modules. The encryption side is different. The cryptographic
 primitives and the
 certificate assembler are upstream in `go/encryption`, but reading an OpenPGP
@@ -85,6 +85,8 @@ sigillum
    │                     go/signing-minisign  minisign keys and signatures
    ├─ keys rotate,    →  go/signing-trust     rotation manifests and
    │  revoke                                  revocation lists
+   ├─ root            →  go/signing-tuf       a TUF repository's root and
+   │                                          top-level targets
    ├─ sign image      →  go/signing-sigstore  cosign signature + Sigstore bundle
    │   (all sigillum's own pkg/cmd)
    │       └─ all through  go/signing      backend registry, key files, keys site
@@ -239,9 +241,11 @@ recipes.
 | Path | What lives there |
 | --- | --- |
 | `cmd/sigillum/` | The `main` entry point and the blank imports that decide what is compiled in: signing backends (`signing.go`), encryption backends (`encryption.go`), the OS keychain (`keychain.go`) and the GitLab release source (`forge.go`). |
-| `pkg/cmd/root/` | The root command: wiring, config loading, and attaching `sign`, `keys`, `revoke`, `decrypt` and `certificate`. |
+| `pkg/cmd/root/` | The root command: wiring, config loading, and attaching `sign`, `keys`, `revoke`, `root`, `decrypt` and `certificate`. |
 | `pkg/cmd/sign/`, `pkg/cmd/keys/` | The signing commands. `keys` is a group with one package per subcommand. |
 | `pkg/cmd/revoke/` | The command that issues a tool's plugin revocation list. |
+| `pkg/cmd/ceremony/` | The `root` command group, which signs with a TUF repository's offline keys. `pkg/cmd/root` was taken. |
+| `internal/ceremony/` | What `root` does: the plan, the steps, the folder and the signatures. |
 | `pkg/cmd/decrypt/`, `pkg/cmd/certificate/` | The encrypted-report commands. |
 | `internal/openpgp/` | Reading and decrypting an OpenPGP message for `decrypt`. |
 | `internal/signcmd/` | What `sign` and `keys` share: the backend flags, `--backend` selector resolution and key-file writing. |

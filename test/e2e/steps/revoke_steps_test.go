@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 const (
 	interrupt     = "\x03"
 	terminalLimit = 30 * time.Second
+	hiddenLimit   = 10 * time.Second
 )
 
 func registerRevokeSteps(ctx *godog.ScenarioContext, w *world) {
@@ -42,9 +44,14 @@ func revokeArgs(keyID, dir string, args ...string) []string {
 	return append([]string{"revoke", "--tool", "demo", "--backend", "local", "--key-id", keyID, "--output-dir", dir}, args...)
 }
 
-// runOnTerminal runs sigillum on a pseudo-terminal and types answer when it is
-// asked. A program that is never asked is left to finish by itself. pipe, when
-// not nil, is what the program reads from /dev/fd/3.
+// turn is one question a program asks, and what is typed when it does.
+type turn struct {
+	question, answer string
+	// hidden means that the terminal must not show the answer.
+	hidden bool
+}
+
+// runOnTerminal types answer when revoke asks for the tool's name.
 func (w *world) runOnTerminal(answer string, pipe []byte, args ...string) error {
 	bin, err := sigillumBinary()
 	if err != nil {
@@ -57,6 +64,7 @@ func (w *world) runOnTerminal(answer string, pipe []byte, args ...string) error 
 	cmd.Dir = w.dir
 	cmd.Stderr = &stderr
 
+	// The program reads pipe from /dev/fd/3.
 	if pipe != nil {
 		r, pw, err := os.Pipe()
 		if err != nil {
@@ -76,6 +84,16 @@ func (w *world) runOnTerminal(answer string, pipe []byte, args ...string) error 
 		cmd.ExtraFiles = []*os.File{r}
 	}
 
+	err = w.converseOnTerminal(cmd, []turn{{question: "anything else to stop: ", answer: answer}})
+	w.stderr = stderr.String()
+
+	return err
+}
+
+// converseOnTerminal runs cmd on a pseudo-terminal and takes the turns in order. A
+// program that never asks is left to finish by itself. Standard error goes to the
+// terminal too, unless cmd sends it elsewhere.
+func (w *world) converseOnTerminal(cmd *exec.Cmd, turns []turn) error {
 	terminal, err := pty.Start(cmd)
 	if err != nil {
 		return err
@@ -86,29 +104,61 @@ func (w *world) runOnTerminal(answer string, pipe []byte, args ...string) error 
 	timer := time.AfterFunc(terminalLimit, func() { _ = cmd.Process.Kill() })
 	defer timer.Stop()
 
-	w.stdout, err = converse(terminal, answer)
+	w.stdout, err = converse(terminal, turns)
 	w.exitErr = cmd.Wait()
-	w.stderr = stderr.String()
 
 	return err
 }
 
-func converse(terminal io.ReadWriter, answer string) (string, error) {
+// waitUntilHidden waits for the program to stop the terminal showing what is typed.
+// It does that just after its prompt, and a person is never fast enough to notice.
+func waitUntilHidden(terminal *os.File) error {
+	for deadline := time.Now().Add(hiddenLimit); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		stty := exec.Command("stty", "-a")
+		stty.Stdin = terminal
+
+		settings, err := stty.Output()
+		if err != nil {
+			return fmt.Errorf("reading the terminal's settings: %w", err)
+		}
+
+		if slices.Contains(strings.Fields(string(settings)), "-echo") {
+			return nil
+		}
+	}
+
+	return errors.New("the program asked for a secret, and the terminal would show it")
+}
+
+func converse(terminal *os.File, turns []turn) (string, error) {
 	var seen strings.Builder
 
 	buf := make([]byte, 4096)
-	asked := false
+	read := 0
 
 	for {
 		n, err := terminal.Read(buf)
 		seen.Write(buf[:n])
 
-		if !asked && strings.Contains(seen.String(), "anything else to stop: ") {
-			asked = true
+		for len(turns) > 0 {
+			_, after, asked := strings.Cut(seen.String()[read:], turns[0].question)
+			if !asked {
+				break
+			}
 
-			if _, err := io.WriteString(terminal, answer); err != nil {
+			read = seen.Len() - len(after)
+
+			if turns[0].hidden {
+				if err := waitUntilHidden(terminal); err != nil {
+					return seen.String(), err
+				}
+			}
+
+			if _, err := io.WriteString(terminal, turns[0].answer); err != nil {
 				return seen.String(), err
 			}
+
+			turns = turns[1:]
 		}
 
 		// Linux reports EIO, not EOF, once the program has closed the terminal.

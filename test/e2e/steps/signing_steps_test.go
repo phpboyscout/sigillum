@@ -582,6 +582,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	registerImageSteps(ctx, w)
 	registerRotationSteps(ctx, w)
 	registerRevokeSteps(ctx, w)
+	registerRootSteps(ctx, w)
 	registerMCPSteps(ctx, w)
 	registerForgeSteps(ctx, w)
 

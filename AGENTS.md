@@ -60,9 +60,11 @@ Its direct toolkit dependencies say what it actually consumes:
   `go/signing-sigstore`. The commands in `pkg/cmd/sign` and `pkg/cmd/keys`
   are thin over them, with the shared flag and key-file handling in
   `internal/signcmd`. A change to a shape `go/signing` owns reaches here.
-- **`go/signing-tuf`**, so far only by `pkg/countersign`, the documents that
-  approvers and a notary exchange (spec 0010 D5). That package must not import a
-  cloud, model or plugin library, and a test checks it.
+- **`go/signing-tuf`**, by `pkg/countersign` and `internal/ceremony`.
+  `pkg/countersign` is the documents that approvers and a notary exchange (spec
+  0010 D5). It must not import a cloud, model or plugin library.
+  `internal/ceremony` is what the `root` commands do, and it must not import
+  anything that can use the network (D9). A test checks each.
 - **`go/encryption`, `go/encryption-aws-kms`** for the encrypted-report half.
 - **`go/credentials`, `go/errorhandling`, `go/errors`** as the common spine.
 
@@ -116,6 +118,11 @@ handles keys and signatures, so the keys-and-signing traps matter more than most
   a key on disk; that premise is what the `decrypt` and KMS `sign` paths are
   built on. Do not add a code path that pulls a private key out to sign or
   decrypt locally.
+- **The `root` commands are in `pkg/cmd/ceremony`.** `pkg/cmd/root` is the
+  generated root of the whole tool, and the manifest calls the group `ceremony`
+  for the same reason. The group skips the update check and stays off MCP. Keep
+  both: its users are on a machine with no network, and agents must not hold a
+  ceremony (spec 0010 D9, D11).
 - **`sign image` is a subcommand of `sign`, so a file named `image` must be
   signed as `./image`.** Cobra resolves `sign image` to the subcommand before
   it looks at arguments. The help says so. Do not "fix" it by renaming the

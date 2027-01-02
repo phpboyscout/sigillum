@@ -35,6 +35,11 @@ if you do not.
   produce a `.minisig` artefact signature, emit the public key cargo-binstall
   and rtb-update pin, and publish it into a keys site with a manifest.
 
+## Running a TUF repository
+
+- **[Hold a root ceremony](hold-a-root-ceremony.md)**: make the offline keys, say
+  who may sign each product's releases, and replace a key that is lost or stolen.
+
 ## Rotating release keys
 
 - **[Issue a rotation manifest](issue-a-rotation-manifest.md)**: tell installed

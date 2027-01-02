@@ -12,23 +12,26 @@ require (
 	github.com/creack/pty v1.1.24
 	github.com/cucumber/godog v0.16.0
 	github.com/google/go-containerregistry v0.22.1
+	github.com/secure-systems-lab/go-securesystemslib v0.11.1
 	github.com/spf13/afero v1.16.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
+	github.com/theupdateframework/go-tuf/v2 v2.6.0
 	gitlab.com/phpboyscout/go-tool-base v0.59.2
 	gitlab.com/phpboyscout/go/encryption v0.2.5
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.16
 	gitlab.com/phpboyscout/go/errorhandling v0.5.4
 	gitlab.com/phpboyscout/go/errors v0.4.2
 	gitlab.com/phpboyscout/go/forge-gitlab v0.36.3
-	gitlab.com/phpboyscout/go/signing v0.16.12
+	gitlab.com/phpboyscout/go/signing v0.17.0
 	gitlab.com/phpboyscout/go/signing-aws-kms v0.10.15
 	gitlab.com/phpboyscout/go/signing-minisign v0.1.5
 	gitlab.com/phpboyscout/go/signing-openpgp v0.3.0
 	gitlab.com/phpboyscout/go/signing-sigstore v0.1.3
 	gitlab.com/phpboyscout/go/signing-trust v0.3.3
-	gitlab.com/phpboyscout/go/signing-tuf v0.2.2
+	gitlab.com/phpboyscout/go/signing-tuf v0.3.0
+	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0
 	golang.org/x/term v0.49.0
 )
@@ -139,7 +142,6 @@ require (
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/russross/blackfriday/v2 v2.1.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	github.com/secure-systems-lab/go-securesystemslib v0.11.1 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/sergi/go-diff v1.4.0 // indirect
@@ -197,7 +199,6 @@ require (
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.12.0 // indirect
 	go.opentelemetry.io/proto/slim/otlp v1.11.1 // indirect
-	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect

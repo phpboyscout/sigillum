@@ -45,3 +45,10 @@ pkg/cmd/keys/publish/*
 pkg/cmd/keys/generate-image/*
 pkg/cmd/keys/rotate/*
 pkg/cmd/revoke/*
+# The root group (spec 0010 D9). pkg/cmd/root is the tool's own root command, so
+# the group's package is pkg/cmd/ceremony.
+pkg/cmd/ceremony/*
+pkg/cmd/ceremony/key/*
+pkg/cmd/ceremony/prepare/*
+pkg/cmd/ceremony/sign/*
+pkg/cmd/ceremony/check/*

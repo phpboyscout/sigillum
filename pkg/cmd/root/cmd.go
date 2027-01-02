@@ -12,6 +12,7 @@ import (
 	forge "gitlab.com/phpboyscout/go-tool-base/pkg/setup/forge"
 	version "gitlab.com/phpboyscout/go-tool-base/pkg/version"
 	trustkeys "gitlab.com/phpboyscout/sigillum/internal/trustkeys"
+	ceremony "gitlab.com/phpboyscout/sigillum/pkg/cmd/ceremony"
 	certificate "gitlab.com/phpboyscout/sigillum/pkg/cmd/certificate"
 	decrypt "gitlab.com/phpboyscout/sigillum/pkg/cmd/decrypt"
 	keys "gitlab.com/phpboyscout/sigillum/pkg/cmd/keys"
@@ -58,7 +59,7 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 		return nil, nil, err
 	}
 
-	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p), revoke.NewCmdRevoke(p))
+	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p), revoke.NewCmdRevoke(p), ceremony.NewCmdCeremony(p))
 
 	return rootCmd, p, nil
 }

@@ -21,6 +21,8 @@ func TestFeatures(t *testing.T) {
 			Format:   "pretty",
 			Paths:    []string{"../../../features"},
 			TestingT: t,
+			// Without it, a step nobody defined is skipped and the scenario passes.
+			Strict: true,
 		},
 	}
 

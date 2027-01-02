@@ -186,3 +186,33 @@ commands:
     hashes:
       cmd.go: ""
     mcp_enabled: false
+  - name: ceremony
+    description: Say who may sign releases, with a TUF repository's offline keys
+    hashes:
+      cmd.go: ""
+    mcp_enabled: false
+    commands:
+      - name: key
+        description: Make one offline key, encrypted with a passphrase you type
+        args: ExactArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
+      - name: prepare
+        description: Write the next root and top-level targets from a plan, unsigned
+        args: NoArgs
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
+      - name: sign
+        description: Add one offline key's signature to the files that list it
+        args: ExactArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
+      - name: check
+        description: Say what each file changes, who has signed it, and who hasn't
+        args: ExactArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
