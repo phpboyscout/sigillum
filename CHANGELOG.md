@@ -1,5 +1,27 @@
 # Changelog
 
+## [v0.10.0](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.10.0)
+
+[Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.5...v0.10.0)
+
+### Notes
+
+- Agents can no longer overwrite files through sigillum's MCP server. keys generate and keys generate-image don't take --force over MCP any more. It still works on the command line.
+
+- sigillum root is new. It makes the offline keys of a TUF repository and signs the root and the top-level targets, which say who may sign each product's releases. It never uses the network. See the how-to guide "Hold a root ceremony". sigillum can't publish these files yet.
+
+- pkg/countersign is new. It holds the signed documents that the approvers of a release and a notary exchange. No command uses it yet.
+
+### Features
+
+- stop agents overwriting files through the key generators ([96abea6](https://gitlab.com/phpboyscout/sigillum/-/commit/96abea6dd2b0c3aaaf16bce4ace220600762e20c))
+- add the root commands for a TUF repository's offline keys ([b525f8d](https://gitlab.com/phpboyscout/sigillum/-/commit/b525f8dce71b8428d1ecdbae969011330cf16b00))
+- add the documents that approvers and a notary exchange ([1b020c5](https://gitlab.com/phpboyscout/sigillum/-/commit/1b020c5f8fd491f3b090d00a61c4425b65999f33))
+
+### Bug Fixes
+
+- refuse a pipeline's key as one of the offline keys ([6c7d8ba](https://gitlab.com/phpboyscout/sigillum/-/commit/6c7d8babc5cdd318ac65d2c6a5b2946db00b4c67))
+
 ## [v0.9.5](https://gitlab.com/phpboyscout/sigillum/-/releases/v0.9.5)
 
 [Compare to previous version](https://gitlab.com/phpboyscout/sigillum/-/compare/v0.9.4...v0.9.5)
