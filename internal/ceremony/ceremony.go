@@ -89,8 +89,9 @@ func readLayouts(targets *targets) ([]tuf.Layout, error) {
 	return layouts, nil
 }
 
-// checkShape holds the files to the rules that TUF, and signing-tuf, leave open.
-func checkShape(s State) error {
+// checkShape holds the files to the rules that TUF, and signing-tuf, leave open. Before
+// is what was in force until then, if anything was.
+func checkShape(before, s State) error {
 	for _, keys := range []map[string]*metadata.Key{s.Root.Signed.Keys, s.Targets.Signed.Delegations.Keys} {
 		for id, key := range keys {
 			if err := checkP256(key); err != nil {
@@ -114,25 +115,48 @@ func checkShape(s State) error {
 		}
 	}
 
-	return checkOffline(s, online)
+	return checkOffline(before, s)
 }
 
-// checkOffline refuses an offline role that lists a key which signs without a person.
-func checkOffline(s State, online string) error {
-	unattended := map[string]string{online: "the online key"}
+// checkOffline refuses an offline role that lists a key which signs without a person,
+// or did until this step.
+func checkOffline(before, after State) error {
+	unattended := map[string]string{}
 
-	for _, layout := range s.Layouts {
-		for name, ids := range layout.Policy.Required {
-			for _, id := range ids {
-				unattended[id] = layout.Product + "'s " + name + " key"
-			}
+	for _, s := range []State{before, after} {
+		if err := s.unattended(unattended); err != nil {
+			return err
 		}
 	}
 
 	for _, role := range []string{metadata.ROOT, metadata.TARGETS} {
-		for _, id := range s.Root.Signed.Roles[role].KeyIDs {
+		for _, id := range after.Root.Signed.Roles[role].KeyIDs {
 			if whose, ok := unattended[id]; ok {
-				return errors.Wrapf(ErrShape, "%s is also one of the %s keys, so whatever signs with it could help to change who signs releases", whose, role)
+				return errors.Wrapf(ErrShape, "one of the %s keys is or was %s, so whatever signs with it could help to change who signs releases", role, whose)
+			}
+		}
+	}
+
+	return nil
+}
+
+// unattended adds the keys that sign without a person to keys, with what each one is.
+func (s State) unattended(keys map[string]string) error {
+	if s.Root == nil {
+		return nil // nothing is published yet
+	}
+
+	online, err := onlineKey(s.Root)
+	if err != nil {
+		return err
+	}
+
+	keys[online] = "the online key"
+
+	for _, layout := range s.Layouts {
+		for name, ids := range layout.Policy.Required {
+			for _, id := range ids {
+				keys[id] = layout.Product + "'s " + name + " key"
 			}
 		}
 	}

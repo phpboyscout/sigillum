@@ -118,10 +118,10 @@ func TestPrepareRefuses(t *testing.T) {
 func TestAPipelinesKeyIsNeverAnOfflineKey(t *testing.T) {
 	t.Parallel()
 
-	for _, held := range []struct{ key, says string }{
-		{"online", "online key"},
-		{"ci", "widget's ci key"},
-		{"notary", "widget's notary key"},
+	for _, held := range []struct{ key, field, says string }{
+		{"online", "online: ", "the online key"},
+		{"ci", "ci_key: ", "widget's ci key"},
+		{"notary", "notary_key: ", "widget's notary key"},
 	} {
 		for role, list := range map[string]string{
 			"root":    "root: {keys: [root-1.pub, root-2.pub, root-3.pub",
@@ -130,7 +130,7 @@ func TestAPipelinesKeyIsNeverAnOfflineKey(t *testing.T) {
 			t.Run(held.key+" in "+role, func(t *testing.T) {
 				t.Parallel()
 
-				k := newTable(t)
+				k := newTable(t, "new")
 				require.Contains(t, offline, list)
 				plan := strings.Replace(offline, list, list+", "+held.key+".pub", 1) + widget
 
@@ -139,19 +139,64 @@ func TestAPipelinesKeyIsNeverAnOfflineKey(t *testing.T) {
 				require.ErrorContains(t, err, held.says)
 				require.ErrorContains(t, err, "the "+role+" keys")
 
-				// sign and check are given a folder, which may not have come from prepare.
-				steps, err := k.plan(t, offline+widget).Prepare(nil, false, now)
+				// Nor once the same plan gives its job another key.
+				_, first := k.hold(t, nil, offline+widget)
+				moved := strings.Replace(offline+widget, held.field+held.key+".pub", held.field+"new.pub", 1)
+				_, err = k.plan(t, strings.Replace(moved, list, list+", "+held.key+".pub", 1)).Prepare(first, false, now)
+				require.ErrorIs(t, err, ceremony.ErrShape)
+				require.ErrorContains(t, err, "was "+held.says)
+
+				steps, err := k.plan(t, moved).Prepare(first, true, now)
 				require.NoError(t, err)
+				refuseAdded(t, k, first, steps, role, held.key)
 
-				state := steps[0]
-				state.Root.Signed.Roles[role].KeyIDs = append(state.Root.Signed.Roles[role].KeyIDs, k.id(t, held.key))
-				state.Root.Signed.Keys[k.id(t, held.key)] = publicKey(t, k.keys[held.key])
+				steps, err = k.plan(t, offline+widget).Prepare(nil, false, now)
+				require.NoError(t, err)
+				refuseAdded(t, k, nil, steps, role, held.key)
+			})
+		}
+	}
+}
 
-				folder := create(t, filepath.Join(t.TempDir(), "signing"), nil, steps)
-				_, err = folder.Check(now)
+// refuseAdded adds a key to an offline role in a folder, which needn't have come from
+// prepare, and expects sign and check to refuse it.
+func refuseAdded(t *testing.T, k *table, published *ceremony.State, steps []ceremony.Step, role, key string) {
+	t.Helper()
+
+	root := steps[0].Root
+	root.Signed.Roles[role].KeyIDs = append(root.Signed.Roles[role].KeyIDs, k.id(t, key))
+	root.Signed.Keys[k.id(t, key)] = publicKey(t, k.keys[key])
+
+	folder := create(t, filepath.Join(t.TempDir(), "signing"), published, steps)
+	_, err := folder.Check(now)
+	require.ErrorIs(t, err, ceremony.ErrShape)
+	_, err = folder.Sign(k.keys["top-1"], now)
+	require.ErrorIs(t, err, ceremony.ErrShape)
+}
+
+// A product that a step removes is listed only in the files before it, so nothing but the
+// comparison with those can refuse its keys.
+func TestARemovedProductsKeyIsNeverAnOfflineKey(t *testing.T) {
+	t.Parallel()
+
+	gadget := strings.NewReplacer("widget", "gadget", "ci.pub", "gadget-ci.pub", "notary.pub", "gadget-notary.pub").Replace(widget)
+
+	for _, signer := range []string{"ci", "notary"} {
+		for role, list := range map[string]string{"root": "root-3.pub", "targets": "top-2.pub"} {
+			t.Run(signer+" in "+role, func(t *testing.T) {
+				t.Parallel()
+
+				k := newTable(t, "gadget-ci", "gadget-notary")
+				key := "gadget-" + signer
+				_, first := k.hold(t, nil, offline+widget+gadget)
+
+				_, err := k.plan(t, strings.Replace(offline, list, list+", "+key+".pub", 1)+widget).Prepare(first, false, now)
 				require.ErrorIs(t, err, ceremony.ErrShape)
-				_, err = folder.Sign(k.keys["top-1"], now)
-				require.ErrorIs(t, err, ceremony.ErrShape)
+				require.ErrorContains(t, err, "was gadget's "+signer+" key")
+
+				steps, err := k.plan(t, offline+widget).Prepare(first, true, now)
+				require.NoError(t, err)
+				refuseAdded(t, k, first, steps, role, key)
 			})
 		}
 	}

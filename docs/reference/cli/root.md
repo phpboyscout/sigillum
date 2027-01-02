@@ -125,10 +125,12 @@ refused.
 |---|---|
 | A key that isn't ECDSA P-256 | No other kind is supported by every signer and client. |
 | The online key as a product's key | The job that publishes could sign releases. |
-| The online key, or a product's CI or notary key, as a root or top-level key | A job that signs by itself could help to change who signs releases. |
+| The online key, or a product's CI or notary key, as a root or top-level key. This includes one that the same plan replaces | A job that signs by itself could help to change who signs releases. |
 | A required signer other than `ci` and `notary` | sigillum has no command to sign as one. |
 | A delegated review | A tool must not trust a review that someone else may have skipped. |
 | Some products with a notary and others without | One online key signs for them all. |
 | More approvals than approvers | Nothing could ever be released. |
 | Two approvers that replace the same one | One person could approve twice. |
 | A published root or top-level targets that don't verify | The change would start from a forgery. |
+
+Make a new key for each offline role, and don't reuse one.

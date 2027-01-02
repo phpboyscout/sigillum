@@ -101,7 +101,7 @@ func checkStep(i int, before, after State, step Step, now time.Time) ([]File, er
 		}
 	}
 
-	if err := checkShape(after); err != nil {
+	if err := checkShape(before, after); err != nil {
 		return nil, err
 	}
 

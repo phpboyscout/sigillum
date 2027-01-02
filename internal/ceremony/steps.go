@@ -25,7 +25,7 @@ func (p *Plan) Prepare(published *State, renewRoot bool, now time.Time) ([]Step,
 	var state State
 
 	if published != nil {
-		if err := checkShape(*published); err != nil {
+		if err := checkShape(State{}, *published); err != nil {
 			return nil, errors.Wrap(err, "what is published")
 		}
 
@@ -82,10 +82,12 @@ func (p *Plan) targetsSteps(published State, now time.Time) ([]Step, error) {
 
 func checkSteps(state State, steps []Step) error {
 	for _, step := range steps {
-		state = state.after(step)
-		if err := checkShape(state); err != nil {
+		after := state.after(step)
+		if err := checkShape(state, after); err != nil {
 			return err
 		}
+
+		state = after
 	}
 
 	return nil
