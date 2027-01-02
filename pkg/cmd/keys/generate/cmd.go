@@ -65,6 +65,9 @@ func NewCmdGenerate(p *props.Props) *setup.Command {
 		_ = cmd.MarkFlagRequired(required)
 	}
 
+	// An agent could otherwise replace any file the server can write, a trust key included.
+	setup.WithholdFlagFromMCP(cmd.Command, "force")
+
 	return setup.IncludeInMCP(cmd)
 }
 

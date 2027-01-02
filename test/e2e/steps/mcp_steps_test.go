@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -21,9 +23,17 @@ func registerMCPSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.When(`^I browse the MCP tool catalogue$`, w.browseMCPCatalogue)
 	ctx.Given(`^the CLI has the command behind the MCP tool "([^"]*)"$`, w.cliHasCommandBehindTool)
 	ctx.When(`^I call the MCP tool "([^"]*)"$`, w.callMCPTool)
+	ctx.When(`^I call the MCP tool "([^"]*)" with the flags "([^"]*)"$`, w.callMCPToolWithFlags)
+	ctx.When(`^I call the MCP tool "([^"]*)" with the flags "([^"]*)" and "([^"]*)"$`, w.callMCPToolWithSwitch)
+	ctx.When(`^I run "([^"]*)" on the CLI with the flags "([^"]*)" and "([^"]*)"$`, w.runToolOnCLI)
 	ctx.When(`^I run mcp stream$`, w.runMCPStream)
 	ctx.Then(`^the catalogue lists exactly these tools:$`, w.catalogueListsExactly)
 	ctx.Then(`^the MCP call is refused as unavailable$`, w.mcpCallRefusedAsUnavailable)
+	ctx.Then(`^the MCP call is refused for its arguments$`, w.mcpCallRefusedForArguments)
+	ctx.Then(`^the MCP call succeeds$`, w.mcpCallSucceeds)
+	ctx.Then(`^the MCP call fails because "([^"]*)"$`, w.mcpCallFailsBecause)
+	ctx.Then(`^no file has changed$`, func() error { return w.filesChanged(false) })
+	ctx.Then(`^every file has changed$`, func() error { return w.filesChanged(true) })
 }
 
 // mcpSession is `sigillum mcp start` spoken to over stdio, one JSON-RPC
@@ -204,7 +214,100 @@ func (w *world) browseMCPCatalogue() error {
 	}
 }
 
-func (w *world) callMCPTool(name string) error {
+func (w *world) callMCPTool(name string) error { return w.callMCPToolWith(name, map[string]any{}) }
+
+func (w *world) callMCPToolWithFlags(name, flags string) error {
+	return w.callMCPToolWith(name, map[string]any{"flags": parseFlags(flags)})
+}
+
+func (w *world) callMCPToolWithSwitch(name, flags, extra string) error {
+	all := parseFlags(flags)
+	all[extra] = true
+
+	return w.callMCPToolWith(name, map[string]any{"flags": all})
+}
+
+func parseFlags(flags string) map[string]any {
+	parsed := map[string]any{}
+
+	for field := range strings.FieldsSeq(flags) {
+		name, value, _ := strings.Cut(field, "=")
+		parsed[name] = value
+	}
+
+	return parsed
+}
+
+func (w *world) runToolOnCLI(tool, flags, extra string) error {
+	args := append(strings.Split(strings.TrimPrefix(tool, "sigillum_"), "_"), "--"+extra)
+	for field := range strings.FieldsSeq(flags) {
+		args = append(args, "--"+field)
+	}
+
+	if err := w.snapshotFiles(); err != nil {
+		return err
+	}
+
+	return w.run(args...)
+}
+
+// snapshotFiles remembers what is in the working directory.
+func (w *world) snapshotFiles() error {
+	var err error
+	w.filesBefore, err = w.readFiles()
+
+	return err
+}
+
+func (w *world) readFiles() (map[string]string, error) {
+	entries, err := os.ReadDir(w.dir)
+	if err != nil {
+		return nil, err
+	}
+
+	files := map[string]string{}
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+
+		content, err := os.ReadFile(filepath.Join(w.dir, entry.Name()))
+		if err != nil {
+			return nil, err
+		}
+
+		files[entry.Name()] = string(content)
+	}
+
+	return files, nil
+}
+
+// filesChanged compares the files with those from before the last call.
+func (w *world) filesChanged(want bool) error {
+	after, err := w.readFiles()
+	if err != nil {
+		return err
+	}
+
+	if len(w.filesBefore) < 2 || len(after) != len(w.filesBefore) {
+		return fmt.Errorf("there were %d files and there are %d, want both halves of one key", len(w.filesBefore), len(after))
+	}
+
+	for name, content := range after {
+		if changed := content != w.filesBefore[name]; changed != want {
+			return fmt.Errorf("%s: changed is %t, want %t", name, changed, want)
+		}
+	}
+
+	return nil
+}
+
+func (w *world) callMCPToolWith(name string, arguments map[string]any) error {
+	if err := w.snapshotFiles(); err != nil {
+		return err
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), mcpTimeout)
 	defer cancel()
 
@@ -214,7 +317,7 @@ func (w *world) callMCPTool(name string) error {
 	}
 	defer s.close()
 
-	r, err := s.callTool("call_tool", map[string]any{"name": name, "arguments": map[string]any{}})
+	r, err := s.callTool("call_tool", map[string]any{"name": name, "arguments": arguments})
 	if err != nil {
 		return err
 	}
@@ -242,7 +345,27 @@ func (w *world) catalogueListsExactly(table *godog.Table) error {
 	return nil
 }
 
-func (w *world) mcpCallRefusedAsUnavailable() error {
+func (w *world) mcpCallSucceeds() error {
+	if w.mcpCall.IsError {
+		return fmt.Errorf("the call failed: %s", w.mcpCall.StructuredContent)
+	}
+
+	return nil
+}
+
+func (w *world) mcpCallFailsBecause(reason string) error {
+	if !w.mcpCall.IsError || !strings.Contains(string(w.mcpCall.StructuredContent), reason) {
+		return fmt.Errorf("want a failure that mentions %q: %s", reason, w.mcpCall.StructuredContent)
+	}
+
+	return nil
+}
+
+func (w *world) mcpCallRefusedAsUnavailable() error { return w.mcpCallRefusedWith("unavailable") }
+
+func (w *world) mcpCallRefusedForArguments() error { return w.mcpCallRefusedWith("invalid_arguments") }
+
+func (w *world) mcpCallRefusedWith(code string) error {
 	if !w.mcpCall.IsError {
 		return fmt.Errorf("the call ran: %s", w.mcpCall.StructuredContent)
 	}
@@ -257,8 +380,8 @@ func (w *world) mcpCallRefusedAsUnavailable() error {
 		return err
 	}
 
-	if body.Failure.Code != "unavailable" {
-		return fmt.Errorf("refused with %q, want %q: %s", body.Failure.Code, "unavailable", w.mcpCall.StructuredContent)
+	if body.Failure.Code != code {
+		return fmt.Errorf("refused with %q, want %q: %s", body.Failure.Code, code, w.mcpCall.StructuredContent)
 	}
 
 	return nil

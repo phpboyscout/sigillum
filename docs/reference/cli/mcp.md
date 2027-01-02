@@ -35,14 +35,14 @@ The server publishes compactly. A client sees three tools, `search_tools`,
 | `sigillum_version` | `version` |
 
 Two of these write files. **`keys generate` and `keys generate-image`** write
-them at the paths their arguments name, and `--force` overwrites an existing
-file. An agent can write anywhere the server process can. That includes a trust
-key: an agent could swap a public key that something on the machine trusts, such
-as an `.asc` a build embeds or a key a verifier pins, for one whose private half
-it holds. It can also overwrite sigillum's own config file. Point sigillum at an
-agent only from an account that cannot write those files. `--force` comes off
-these tools once gtb can withhold a single flag
-([go-tool-base#193](https://gitlab.com/phpboyscout/go-tool-base/-/work_items/193)).
+them at the paths their arguments name. An agent can't replace a file that is
+already there, because `--force` is withheld from both. Over MCP the flag isn't
+listed, and a call that sends it is refused with `invalid_arguments`. It still
+works on the command line.
+
+An agent can still create a new file anywhere the server process can write. So
+if a trust key or sigillum's config file doesn't exist yet, it could be the one to
+make it. Run the server from an account that can't write to those folders.
 
 ## Withheld commands
 

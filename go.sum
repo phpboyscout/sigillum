@@ -415,8 +415,8 @@ github.com/zclconf/go-cty v1.20.1 h1:dZONLwdUb4O7Q9GhXgPBhIDBrPxuIhP1JaHy9MXGGJQ
 github.com/zclconf/go-cty v1.20.1/go.mod h1:12W89jGn3JCOIQi7infWr9m80rOkb5RNYJqXMZcN4c8=
 gitlab.com/gitlab-org/api/client-go/v3 v3.75.0 h1:24mu5xnnRymzkOavtRn6+rWM9nmV7HIyjYRvUtgXHaU=
 gitlab.com/gitlab-org/api/client-go/v3 v3.75.0/go.mod h1:JRH0Gln7L+cJ1yXdSTRKBKgdFUskvCog3Q5EpJBvh78=
-gitlab.com/phpboyscout/go-tool-base v0.59.2 h1:bR/HJEAo7++yzmGTOcDfMlASm20X0Z8oQuJi3mu89i0=
-gitlab.com/phpboyscout/go-tool-base v0.59.2/go.mod h1:BXEJF183Nw/BkBlWBzVJKwB4aOi6CTSVZs8K9qGU9Tg=
+gitlab.com/phpboyscout/go-tool-base v0.60.0 h1:gN11h3aSTnhMrYRdg1VpH//OAPVWghfUSY11p6Yi+Rg=
+gitlab.com/phpboyscout/go-tool-base v0.60.0/go.mod h1:UAWxIgQQXZXyWJtkMjfIDz4sGlFAVT+Oi27u7GxzUOc=
 gitlab.com/phpboyscout/go/authn v0.3.2 h1:mC97wLj5ZDGBs/Z9RmrqCAYA5GGNNm3siSAczprvyPo=
 gitlab.com/phpboyscout/go/authn v0.3.2/go.mod h1:tLz7Yj4LS99eimuOCL5O2vUGfO2HSeoM06hKvNH9Oxw=
 gitlab.com/phpboyscout/go/awsclient v0.1.14 h1:Am4HBKk24Tm7NkDQ1dzRTocH7h+bPNUOPk610ZWhcSk=
@@ -461,8 +461,8 @@ gitlab.com/phpboyscout/go/errorhandling v0.5.4 h1:DmmrHOkZHSljSX5EelTg/k4SBPPuhK
 gitlab.com/phpboyscout/go/errorhandling v0.5.4/go.mod h1:ezAj+ne5MpBmssFdA4vRTE2+4XzN3IvNqZvsrOCEM7c=
 gitlab.com/phpboyscout/go/errors v0.4.2 h1:HRJh28mZ45mKbSaJoQkaJ/tsJnVuiz/AVy+//5NQS9U=
 gitlab.com/phpboyscout/go/errors v0.4.2/go.mod h1:u4DbTrkt9pZmwWgTjpLIVEU9O5ylgtDnYIHvGTyhnDc=
-gitlab.com/phpboyscout/go/features v0.1.2 h1:3oQSKShZndRcB9SCMSyUvxH+l1cYEeM3WitcTgMM/fg=
-gitlab.com/phpboyscout/go/features v0.1.2/go.mod h1:cncjgwboXeYwu9Nn+Cf5OrdKZYXKfWUWJGo+0OkUpHE=
+gitlab.com/phpboyscout/go/features v0.2.1 h1:orJ+ulC9GXvMhnBtO44e73HXk4GISsaaIkmCExQsmT0=
+gitlab.com/phpboyscout/go/features v0.2.1/go.mod h1:8murYzhBue80KoSfJu4lTrDLV+zYwUFrEEgsHJKk+Gw=
 gitlab.com/phpboyscout/go/forge v0.43.2 h1:twCNvGi5JMEcgAYcukZtIfwAWyJcRZ+w15rgIC4zV0g=
 gitlab.com/phpboyscout/go/forge v0.43.2/go.mod h1:hZd1S0iSBPUDUrfAWNaujIJ252J0MzApJIQWKXQYNOU=
 gitlab.com/phpboyscout/go/forge-gitlab v0.36.3 h1:8bdiXaXGOgt6QWW5HMeWba3qL6zyClHR6xCzPV0QlLo=

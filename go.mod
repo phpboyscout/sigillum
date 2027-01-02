@@ -18,7 +18,7 @@ require (
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
 	github.com/theupdateframework/go-tuf/v2 v2.6.0
-	gitlab.com/phpboyscout/go-tool-base v0.59.2
+	gitlab.com/phpboyscout/go-tool-base v0.60.0
 	gitlab.com/phpboyscout/go/encryption v0.2.5
 	gitlab.com/phpboyscout/go/encryption-aws-kms v0.3.16
 	gitlab.com/phpboyscout/go/errorhandling v0.5.4
@@ -171,7 +171,7 @@ require (
 	gitlab.com/phpboyscout/go/config-afero v0.1.19 // indirect
 	gitlab.com/phpboyscout/go/controls v0.9.3 // indirect
 	gitlab.com/phpboyscout/go/credentials v0.4.2 // indirect
-	gitlab.com/phpboyscout/go/features v0.1.2 // indirect
+	gitlab.com/phpboyscout/go/features v0.2.1 // indirect
 	gitlab.com/phpboyscout/go/forge v0.43.2 // indirect
 	gitlab.com/phpboyscout/go/httpclient v0.3.3 // indirect
 	gitlab.com/phpboyscout/go/mcp v0.2.12 // indirect

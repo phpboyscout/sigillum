@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"gitlab.com/phpboyscout/go-tool-base/pkg/setup"
 	"gitlab.com/phpboyscout/go/errorhandling"
 	_ "gitlab.com/phpboyscout/go/signing/local" // the backend the round trip mints through
 
@@ -37,6 +38,27 @@ func TestNewCmdKeys_AttachesItsSubcommands(t *testing.T) {
 	}
 
 	assert.ElementsMatch(t, []string{"generate", "generate-image", "minisign", "mint", "publish", "rotate", "wkd"}, got)
+}
+
+// features/mcp.feature proves the server refuses the flag (spec 0003).
+func TestKeys_NoToolForAgentsCanOverwrite(t *testing.T) {
+	t.Parallel()
+
+	var served []string
+
+	for _, c := range keys.NewCmdKeys(signtest.Props()).Commands() {
+		if !setup.IsExposedToMCP(c) {
+			continue
+		}
+
+		served = append(served, c.Name())
+
+		if force := c.Flags().Lookup("force"); assert.NotNil(t, force, c.Name()) {
+			assert.True(t, setup.IsFlagWithheldFromMCP(force), c.Name())
+		}
+	}
+
+	assert.ElementsMatch(t, []string{"generate", "generate-image"}, served)
 }
 
 func TestKeys_ReportsAVerbItDoesNotHave(t *testing.T) {

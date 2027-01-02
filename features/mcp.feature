@@ -49,6 +49,25 @@ Feature: The MCP tool surface
       | sigillum_config_set      |
       | sigillum_config_trust    |
 
+  # Otherwise an agent could swap a trust key for its own (spec 0003).
+  Scenario Outline: An agent can make a key, but never overwrite one
+    When I call the MCP tool "<tool>" with the flags "<flags>"
+    Then the MCP call succeeds
+    When I call the MCP tool "<tool>" with the flags "<flags>" and "force"
+    Then the MCP call is refused for its arguments
+    And no file has changed
+    When I call the MCP tool "<tool>" with the flags "<flags>"
+    Then the MCP call fails because "output file already exists"
+    And no file has changed
+    When I run "<tool>" on the CLI with the flags "<flags>" and "force"
+    Then the command succeeds
+    And every file has changed
+
+    Examples:
+      | tool                         | flags                                                                  |
+      | sigillum_keys_generate       | algorithm=ed25519 name=Demo email=demo@example.com output=demo.asc     |
+      | sigillum_keys_generate-image | output=image.pub private-output=image.key                              |
+
   Scenario: A withheld command still runs on the CLI
     Given an ed25519 key with a pem private half
     And a release artefact "app.tar.gz"

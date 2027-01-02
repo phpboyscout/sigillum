@@ -33,6 +33,9 @@ func NewCmdGenerateImage(p *props.Props) *setup.Command {
 	fs.StringVar(&opts.PrivateOutput, flagPrivateOutput, "image.key", "Where to write the PKCS#8 private key, mode 0600.")
 	fs.BoolVar(&opts.Force, "force", false, "Overwrite the output files if they exist.")
 
+	// An agent could otherwise replace any file the server can write, a trust key included.
+	setup.WithholdFlagFromMCP(cmd.Command, "force")
+
 	return setup.IncludeInMCP(cmd)
 }
 

@@ -83,6 +83,8 @@ type world struct {
 
 	mcpTools []string
 	mcpCall  mcpResult
+	// filesBefore is the working directory as it was before the last call.
+	filesBefore map[string]string
 
 	forge forgeWorld
 }

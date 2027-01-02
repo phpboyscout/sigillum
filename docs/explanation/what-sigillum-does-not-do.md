@@ -179,8 +179,8 @@ comes from the framework and does not apply here.
 public key material, over stdio. An agent driving it cannot sign, mint, rotate,
 revoke, publish, decrypt, run a config command that changes anything, or update the
 binary, and no setting changes that. It can still write files: the key
-generators take an output path and `--force`, so an account that can write a
-trust key or the config file lets an agent overwrite them. The served list is in the [`mcp` reference](../reference/cli/mcp.md).
+generators take an output path. They can't overwrite anything, because agents
+don't get `--force`, but they can create a file wherever the account can. The served list is in the [`mcp` reference](../reference/cli/mcp.md).
 
 `config`, `changelog`, `completion`, `docs`, `doctor`, `mcp`, `update` and
 `version` are present. See the [CLI reference](../reference/cli/index.md).

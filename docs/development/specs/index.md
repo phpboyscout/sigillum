@@ -12,7 +12,7 @@ conventions stay in `docs/`, because those change with the code.
 |---|---|---|
 | [0001](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0001-sigillum-bootstrap) | Bootstrap sigillum: a standalone signing & verification CLI over go/signing | `IMPLEMENTED` |
 | [0002](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0002-kms-ed25519-minisign-artifact-signing) | KMS-Ed25519 minisign artefact signing | `IMPLEMENTED` |
-| [0003](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0003-mcp-tool-surface) | An MCP tool surface for sigillum | `IN PROGRESS` |
+| [0003](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0003-mcp-tool-surface) | An MCP tool surface for sigillum | `IMPLEMENTED` |
 | [0004](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0004-kms-backed-openpgp-decryption) | KMS-backed OpenPGP certificate assembly and decryption | `IMPLEMENTED` |
 | [0005](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0005-estate-container-image-signing) | Estate container image signing | `APPROVED` |
 | [0006](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0006-countersigned-tuf-releases) | Countersigned TUF releases | `DRAFT` |
