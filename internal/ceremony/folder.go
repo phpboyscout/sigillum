@@ -77,7 +77,7 @@ func verifyPublished(s *State) error {
 		return errors.Wrapf(ErrFolder, "the root doesn't trust the top-level targets: %s", err)
 	}
 
-	layouts, err := readLayouts(s.Targets)
+	layouts, err := Layouts(s.Targets)
 	s.Layouts = layouts
 
 	return err
@@ -256,7 +256,7 @@ func readStep(path string, before State) (Step, error) {
 			path, fileName(metadata.TARGETS, targetsVersion), fileName(metadata.ROOT, rootVersion))
 	}
 
-	step.Layouts, err = readLayouts(step.Targets)
+	step.Layouts, err = Layouts(step.Targets)
 
 	return step, errors.Wrap(err, path)
 }

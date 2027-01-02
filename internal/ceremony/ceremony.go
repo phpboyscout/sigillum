@@ -61,8 +61,8 @@ func Fingerprint(root *root) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// readLayouts works out what each product's policy says from the signed file alone.
-func readLayouts(targets *targets) ([]tuf.Layout, error) {
+// Layouts works out what each product's policy says from the signed file alone.
+func Layouts(targets *targets) ([]tuf.Layout, error) {
 	if targets.Signed.Delegations == nil {
 		return nil, errors.Wrap(ErrShape, "the top-level targets list no products")
 	}
