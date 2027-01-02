@@ -11,6 +11,7 @@ to agents over MCP.
 
 ```text
 sigillum release stage <product> <version> --commit <id> [--dir dist] [--checksums checksums.txt] [--channel stable]
+sigillum release sign <product> --backend <backend> --key-id <key> [--role <hash>]
 ```
 
 Who may sign each product is read from the repository's signed files, never from a
@@ -90,3 +91,33 @@ a different change that could be published next, the output warns you and names 
 | A version that is already published, or is below the floor | Clients wouldn't install it. |
 | A short commit ID | It could come to mean another commit. |
 | An archive that doesn't match the checksums file | It isn't the one that was built. |
+
+## `release sign`
+
+Add the pipeline's signature to the staged change that could be published next.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--backend` | *(required)* | Signing backend, as for [`sign`](sign.md). Its own flags, such as `--kms-region`, work here too. |
+| `--key-id` | *(required)* | The key, as that backend names it. It must be ECDSA P-256. |
+| `--role` | *(none)* | Hash of the change you mean, as `release stage` prints it. |
+
+Running it again changes nothing.
+
+### Which change is signed
+
+A change could be next if its version number follows the published one and it hasn't
+expired. If staging holds one, that one is signed. If it holds several, none is, and
+the error lists them. sigillum never picks the newest, because another pipeline may
+have staged it.
+
+Pass `--role` if anything other than this pipeline can write to staging. Without it,
+someone who can replace what was staged could have their own change signed.
+
+### What is refused
+
+| Refused | Why |
+|---------|-----|
+| A key that the repository doesn't list as the pipeline's | Its signature wouldn't count. |
+| An approver's key, or the notary's | They have to look at a change before they sign it. |
+| A key that is being replaced | Nothing new may be signed with it. |

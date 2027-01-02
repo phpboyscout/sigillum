@@ -26,6 +26,8 @@ func registerReleaseSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.When(`^I stage "([^"]*)" "([^"]*)"$`, w.stageRelease)
 	ctx.When(`^I stage "([^"]*)" "([^"]*)" to the repository "([^"]*)"$`, w.stageReleaseTo)
 	ctx.When(`^I stage "([^"]*)" "([^"]*)" and say nothing about where$`, w.stageReleaseSomewhere)
+	ctx.When(`^"([^"]*)" signs the staged release of "([^"]*)"$`, w.signRelease)
+	ctx.Then(`^the staged release of "([^"]*)" is signed by "([^"]*)"$`, w.stagedReleaseSignedBy)
 	ctx.Then(`^the staged release of "([^"]*)" lists "([^"]*)"$`, w.stagedReleaseLists)
 	ctx.Then(`^nothing of "([^"]*)" is published$`, w.nothingPublished)
 }
@@ -39,7 +41,9 @@ func (w *world) haveRepository(ctx context.Context, product string) error {
 		return err
 	}
 
-	_, err := releasetest.Publish(ctx, w.dir, time.Now())
+	var err error
+
+	w.repository, err = releasetest.Publish(ctx, w.dir, time.Now())
 
 	return err
 }
@@ -83,21 +87,65 @@ func (w *world) stageReleaseSomewhere(product, version string) error {
 	return w.run("release", "stage", product, version, "--commit", strings.Repeat("ab", 20))
 }
 
-func (w *world) stagedReleaseLists(ctx context.Context, product, file string) error {
-	bucket, err := folder.Open(w.path(stagingFolder))
+func (w *world) signRelease(name, product string) error {
+	key, err := w.repository.KeyFile(name)
 	if err != nil {
 		return err
+	}
+
+	return w.run("release", "sign", product, "--backend", "local", "--key-id", key,
+		"--repository", publishedFolder, "--staging", stagingFolder, "--root", "root.json")
+}
+
+// staged is the one change in staging, with the signatures that count.
+func (w *world) staged(ctx context.Context, product string) (*staging.Role, error) {
+	bucket, err := folder.Open(w.path(stagingFolder))
+	if err != nil {
+		return nil, err
 	}
 
 	defer func() { _ = bucket.Close() }()
 
-	changes, err := staging.New(bucket).Changes(ctx, product)
+	store := staging.New(bucket)
+
+	changes, err := store.Changes(ctx, product)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(changes) != 1 {
+		return nil, fmt.Errorf("staging holds %d changes", len(changes))
+	}
+
+	return store.Signed(ctx, w.repository.Targets, changes[0])
+}
+
+func (w *world) stagedReleaseLists(ctx context.Context, product, file string) error {
+	role, err := w.staged(ctx, product)
 	if err != nil {
 		return err
 	}
 
-	if len(changes) != 1 || changes[0].Role.Signed.Targets[file] == nil {
-		return fmt.Errorf("staging holds %d changes, and the first doesn't list %s", len(changes), file)
+	if role.Signed.Targets[file] == nil {
+		return fmt.Errorf("the staged release doesn't list %s", file)
+	}
+
+	return nil
+}
+
+func (w *world) stagedReleaseSignedBy(ctx context.Context, product, name string) error {
+	role, err := w.staged(ctx, product)
+	if err != nil {
+		return err
+	}
+
+	var signers []string
+	for _, signature := range role.Signatures {
+		signers = append(signers, signature.KeyID)
+	}
+
+	if got, want := strings.Join(signers, ", "), w.repository.IDs[name]; got != want {
+		return fmt.Errorf("signed by %q, not %q", got, want)
 	}
 
 	return nil

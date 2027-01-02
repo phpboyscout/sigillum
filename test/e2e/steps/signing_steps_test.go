@@ -13,6 +13,8 @@ import (
 
 	"github.com/cucumber/godog"
 	minisign "gitlab.com/phpboyscout/go/signing-minisign"
+
+	"gitlab.com/phpboyscout/sigillum/internal/releasetest"
 )
 
 // The binary is built once for the whole suite. Building per scenario
@@ -87,6 +89,8 @@ type world struct {
 	filesBefore map[string]string
 
 	forge forgeWorld
+
+	repository *releasetest.Repository
 }
 
 // run executes sigillum with args, capturing stdout and stderr

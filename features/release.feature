@@ -21,6 +21,26 @@ Feature: Releasing through a TUF repository
     Then the command succeeds
     And stdout mentions "Archives  2, of which 0 uploaded now"
 
+  Scenario: The pipeline signs what it staged
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And "ci" signs the staged release of "widget"
+    Then the command succeeds
+    And the staged release of "widget" is signed by "ci"
+    And nothing of "widget" is published
+
+  Scenario: An approver's key can't stand in for the pipeline's
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.0.0"
+    And "alice" signs the staged release of "widget"
+    Then the command fails
+    And stderr mentions "can't sign for the pipeline"
+    And the staged release of "widget" is signed by ""
+
   Scenario: A mistyped repository isn't taken for a new one
     Given an empty working directory
     And a TUF repository that lists "widget"

@@ -53,7 +53,7 @@ func RunStage(cmd *cobra.Command, p *props.Props, opts *StageOptions) error {
 
 	store := staging.New(bucket)
 
-	others, err := sameRelease(ctx, store, opts.Product, next.Role, now)
+	others, err := sameRelease(ctx, store, product, next.Role, now)
 	if err != nil {
 		return err
 	}
@@ -92,14 +92,14 @@ func (o *StageOptions) targets(archives []distfiles.Archive) []repo.File {
 // sameRelease gives role the expiry of an earlier run that staged the same thing, which
 // makes them one change. A second would leave sign unable to tell which is meant. It
 // returns the other changes that could be published next.
-func sameRelease(ctx context.Context, store *staging.Store, product string, role *nextrole.Role, now time.Time) ([]staging.Change, error) {
-	changes, err := store.Changes(ctx, product)
+func sameRelease(ctx context.Context, store *staging.Store, product nextrole.Product, role *nextrole.Role, now time.Time) ([]staging.Change, error) {
+	changes, err := store.Changes(ctx, product.Layout.Product)
 	if err != nil {
 		return nil, errors.Wrap(err, "reading staging")
 	}
 
 	changes = slices.DeleteFunc(changes, func(c staging.Change) bool {
-		return c.Role.Signed.Version != role.Signed.Version || !c.Role.Signed.Expires.After(now)
+		return !releasecmd.Could(c, product, now)
 	})
 
 	for i, change := range changes {

@@ -8,10 +8,13 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
+	"encoding/pem"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,42 +40,118 @@ const (
 type Repository struct {
 	// Dir is the published folder, and Root the file with its root.
 	Dir, Root string
-	// Keys are those of "root", "top", "online", "ci" and "alice".
+	// Keys are those of "root", "top", "online", "ci" and "alice", and any an option adds. IDs
+	// are their TUF IDs.
 	Keys map[string]*ecdsa.PrivateKey
+	IDs  map[string]string
+	// Layout is widget's, and Targets the top-level role that lists it.
+	Layout  tuf.Layout
+	Targets *metadata.Metadata[metadata.TargetsType]
+}
+
+// Option changes who signs widget.
+type Option func(r *Repository) error
+
+// WithNotary adds the key "notary", and requires it.
+func WithNotary() Option {
+	return func(r *Repository) error {
+		r.Layout.Policy.Notary, r.Layout.Policy.Review = tuf.NotaryRequired, tuf.ReviewStrict
+
+		return r.require(tuf.NotarySigner, "notary")
+	}
+}
+
+// WithRetiring adds another key of CI's, which is on its way out.
+func WithRetiring(name string) Option {
+	return func(r *Repository) error {
+		if err := r.require("ci", name); err != nil {
+			return err
+		}
+
+		r.Layout.Policy.Retiring = append(r.Layout.Policy.Retiring, r.IDs[name])
+
+		return nil
+	}
+}
+
+func (r *Repository) require(signer, name string) error {
+	if err := r.newKey(name); err != nil {
+		return err
+	}
+
+	r.Layout.Policy.Required[signer] = append(r.Layout.Policy.Required[signer], r.IDs[name])
+
+	return nil
+}
+
+func (r *Repository) newKey(name string) error {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return errors.Wrap(err, name)
+	}
+
+	r.Keys[name] = key
+	r.IDs[name], err = r.holder(name).ID()
+
+	return errors.Wrap(err, name)
+}
+
+func (r *Repository) holder(name string) *metadata.Key {
+	// A P-256 key always has one.
+	key, _ := metadata.KeyFromPublicKey(r.Keys[name].Public())
+
+	return key
+}
+
+// KeyFile writes a private key beside the repository, for the local backend.
+func (r *Repository) KeyFile(name string) (string, error) {
+	der, err := x509.MarshalPKCS8PrivateKey(r.Keys[name])
+	if err != nil {
+		return "", errors.Wrap(err, name)
+	}
+
+	path := filepath.Join(filepath.Dir(r.Root), name+".pem")
+
+	return path, errors.Wrap(os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), private), name)
+}
+
+// Sign returns one key's signature on a role, without adding it.
+func (r *Repository) Sign(role *metadata.Metadata[metadata.TargetsType], name string) (metadata.Signature, error) {
+	mine := &metadata.Metadata[metadata.TargetsType]{Signed: role.Signed}
+	if _, err := sign(mine, r.Keys[name]); err != nil {
+		return metadata.Signature{}, err
+	}
+
+	return mine.Signatures[0], nil
 }
 
 // Publish makes a repository under dir, where widget has no release yet. It is signed by CI and
-// approved by alice, and has no notary.
-func Publish(ctx context.Context, dir string, now time.Time) (*Repository, error) {
+// approved by alice, and has no notary unless an option adds one.
+func Publish(ctx context.Context, dir string, now time.Time, options ...Option) (*Repository, error) {
 	r := &Repository{
-		Dir: filepath.Join(dir, "published"), Root: filepath.Join(dir, "root.json"), Keys: map[string]*ecdsa.PrivateKey{},
+		Dir: filepath.Join(dir, "published"), Root: filepath.Join(dir, "root.json"),
+		Keys: map[string]*ecdsa.PrivateKey{}, IDs: map[string]string{},
 	}
-	holders, ids := map[string]*metadata.Key{}, map[string]string{}
 
 	for _, name := range []string{"root", "top", "online", "ci", "alice"} {
-		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-		if err != nil {
-			return nil, errors.Wrap(err, name)
-		}
-
-		r.Keys[name] = key
-
-		if holders[name], err = metadata.KeyFromPublicKey(key.Public()); err != nil {
-			return nil, errors.Wrap(err, name)
-		}
-
-		if ids[name], err = holders[name].ID(); err != nil {
-			return nil, errors.Wrap(err, name)
+		if err := r.newKey(name); err != nil {
+			return nil, err
 		}
 	}
 
-	layout := tuf.Layout{Product: Product, Policy: tuf.Policy{
+	r.Layout = tuf.Layout{Product: Product, Policy: tuf.Policy{
 		Notary: tuf.NotaryNone, Approvals: 1,
-		Required:  map[string][]string{"ci": {ids["ci"]}},
-		Approvers: [][]string{{ids["alice"]}},
+		Required:  map[string][]string{"ci": {r.IDs["ci"]}},
+		Approvers: [][]string{{r.IDs["alice"]}},
 	}}
 
-	release, err := r.first(layout, holders, now)
+	for _, option := range options {
+		if err := option(r); err != nil {
+			return nil, err
+		}
+	}
+
+	release, err := r.first(now)
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +163,9 @@ func Publish(ctx context.Context, dir string, now time.Time) (*Repository, error
 	return r, r.publish(ctx, release, now)
 }
 
-func (r *Repository) first(layout tuf.Layout, holders map[string]*metadata.Key, now time.Time) (publish.Release, error) {
+func (r *Repository) first(now time.Time) (publish.Release, error) {
 	by := func(name string) repo.Keyholders {
-		return repo.Keyholders{Keys: []*metadata.Key{holders[name]}, Threshold: 1}
+		return repo.Keyholders{Keys: []*metadata.Key{r.holder(name)}, Threshold: 1}
 	}
 
 	root, err := repo.NewRoot(repo.TopLevel{
@@ -96,12 +175,20 @@ func (r *Repository) first(layout tuf.Layout, holders map[string]*metadata.Key, 
 		return publish.Release{}, errors.Wrap(err, "the root")
 	}
 
-	targets, err := repo.NewTargets(1, []repo.Delegation{{
-		Layout: layout, Keys: []*metadata.Key{holders["ci"], holders["alice"]},
-	}}, now)
+	var listed []*metadata.Key
+
+	for name, id := range r.IDs {
+		if slices.Contains(r.Layout.Policy.KeyIDs(), id) {
+			listed = append(listed, r.holder(name))
+		}
+	}
+
+	targets, err := repo.NewTargets(1, []repo.Delegation{{Layout: r.Layout, Keys: listed}}, now)
 	if err != nil {
 		return publish.Release{}, errors.Wrap(err, "the targets")
 	}
+
+	r.Targets = targets
 
 	rootJSON, err := sign(root, r.Keys["root"])
 	if err != nil {
@@ -114,7 +201,7 @@ func (r *Repository) first(layout tuf.Layout, holders map[string]*metadata.Key, 
 	}
 
 	snapshot, err := repo.NewSnapshot(repo.SnapshotInput{
-		Root: root, Files: repo.RoleFiles{Targets: targetsJSON}, Layouts: []tuf.Layout{layout},
+		Root: root, Files: repo.RoleFiles{Targets: targetsJSON}, Layouts: []tuf.Layout{r.Layout},
 	}, now)
 	if err != nil {
 		return publish.Release{}, errors.Wrap(err, "the snapshot")

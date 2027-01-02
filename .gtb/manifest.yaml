@@ -231,3 +231,9 @@ commands:
         hashes:
           cmd.go: ""
         mcp_enabled: false
+      - name: sign
+        description: Add the pipeline's signature to a staged release
+        args: ExactArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
