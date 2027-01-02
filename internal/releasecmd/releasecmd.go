@@ -253,7 +253,8 @@ func Published(ctx context.Context, p *props.Props, cmd *cobra.Command, product 
 	return live.Product(ctx, product)
 }
 
-func nothingPublished() error {
+// NothingPublished is ErrNothingPublished, with what to do about it.
+func NothingPublished() error {
 	return errors.WithHint(ErrNothingPublished,
 		"The root and the top-level targets have to be published before the first release. See sigillum root.")
 }
@@ -261,7 +262,7 @@ func nothingPublished() error {
 // Find picks one product out of what is published.
 func Find(ctx context.Context, published publish.Published, product string) (nextrole.Product, error) {
 	if published.Targets == nil {
-		return nextrole.Product{}, nothingPublished()
+		return nextrole.Product{}, NothingPublished()
 	}
 
 	targets, err := repo.Read[metadata.TargetsType]("the top-level targets", published.Targets)

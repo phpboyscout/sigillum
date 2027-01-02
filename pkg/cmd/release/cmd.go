@@ -13,6 +13,7 @@ import (
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/refresh"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/sign"
 	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/stage"
+	"gitlab.com/phpboyscout/sigillum/pkg/cmd/release/status"
 )
 
 // NewCmdRelease returns the release command group. None of it is offered to agents
@@ -26,7 +27,7 @@ func NewCmdRelease(p *props.Props) *setup.Command {
 	})
 
 	for _, sub := range []*setup.Command{
-		stage.NewCmdStage(p), sign.NewCmdSign(p), await.NewCmdAwait(p), publish.NewCmdPublish(p), refresh.NewCmdRefresh(p),
+		stage.NewCmdStage(p), sign.NewCmdSign(p), await.NewCmdAwait(p), publish.NewCmdPublish(p), refresh.NewCmdRefresh(p), status.NewCmdStatus(p),
 	} {
 		cmd.Register(setup.ExcludeFromMCP(sub))
 	}

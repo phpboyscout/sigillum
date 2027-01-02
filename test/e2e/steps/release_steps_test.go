@@ -35,6 +35,7 @@ func registerReleaseSteps(ctx *godog.ScenarioContext, w *world) {
 	ctx.When(`^I await "([^"]*)"$`, w.awaitRelease)
 	ctx.When(`^the notary publishes the staged release of "([^"]*)"$`, w.notaryPublishes)
 	ctx.When(`^the notary refuses the staged release of "([^"]*)" because "([^"]*)"$`, w.notaryRefuses)
+	ctx.When(`^I ask for the status of "([^"]*)"$`, w.releaseStatus)
 	ctx.When(`^I refresh the repository$`, w.refreshRepository)
 	ctx.Then(`^the command exits with code (\d+)$`, w.commandExitsWith)
 	ctx.Then(`^an installed "([^"]*)" on "([^"]*)" can update to "([^"]*)"$`, w.installedCanUpdate)
@@ -193,6 +194,11 @@ func (w *world) awaitRelease(ctx context.Context, product string) error {
 		return w.run("release", "await", product, "--role", change.Hash, "--timeout", "1ms",
 			"--repository", publishedFolder, "--staging", stagingFolder, "--root", "root.json")
 	})
+}
+
+func (w *world) releaseStatus(product string) error {
+	return w.run("release", "status", product,
+		"--repository", publishedFolder, "--staging", stagingFolder, "--root", "root.json")
 }
 
 func (w *world) notaryPublishes(ctx context.Context, product string) error {

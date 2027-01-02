@@ -122,6 +122,44 @@ func (p Product) floor() (*tuf.Floor, error) {
 	return &floor, errors.Wrap(err, p.Layout.FloorTarget())
 }
 
+// Releases is every archive that Role lists. One that no notary checked is marked, if the product
+// has a notary.
+func (p Product) Releases() ([]tuf.Release, error) {
+	if p.Role == nil {
+		return nil, nil
+	}
+
+	var releases []tuf.Release
+
+	unchecked := p.Unchecked()
+
+	for _, name := range slices.Sorted(maps.Keys(p.Role.Signed.Targets)) {
+		file, err := p.file(name)
+		if err != nil {
+			return nil, err
+		}
+
+		if file == nil {
+			continue
+		}
+
+		if unchecked {
+			file.Release.Notary = tuf.NotaryNone
+		}
+
+		releases = append(releases, file.Release)
+	}
+
+	return releases, nil
+}
+
+// Unchecked reports whether the product is getting a notary that hasn't signed its role yet.
+// Once the policy requires a notary, no product still lacks its signature. An older role could
+// then only look unsigned because the notary has a new key.
+func (p Product) Unchecked() bool {
+	return p.Role != nil && p.Layout.Policy.Notary == tuf.NotaryJoining && !p.notarised()
+}
+
 // older is every release that stays listed.
 func (p Product) older(next *Next) ([]repo.File, error) {
 	if p.Role == nil {
@@ -130,9 +168,7 @@ func (p Product) older(next *Next) ([]repo.File, error) {
 
 	var files []repo.File
 
-	// Once the policy requires a notary, no product still lacks its signature. An older
-	// role could then only look unsigned because the notary has a new key.
-	unchecked := p.Layout.Policy.Notary == tuf.NotaryJoining && !p.notarised()
+	unchecked := p.Unchecked()
 
 	for _, name := range slices.Sorted(maps.Keys(p.Role.Signed.Targets)) {
 		file, err := p.file(name)

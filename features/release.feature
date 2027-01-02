@@ -119,6 +119,18 @@ Feature: Releasing through a TUF repository
     Then the command fails
     And stderr mentions "no notary publishes that product"
 
+  Scenario: What is published and what is waiting
+    Given an empty working directory
+    And a TUF repository that lists "widget"
+    And "widget" "1.0.0" is published for "Linux_x86_64"
+    And a build for "Linux_x86_64"
+    When I stage "widget" "1.1.0"
+    And "ci" signs the staged release of "widget"
+    And I ask for the status of "widget"
+    Then the command succeeds
+    And stdout mentions "1.0.0 published, role expires in 89 days"
+    And stdout mentions "1.1.0 waiting for 1 approver"
+
   Scenario: A daily refresh
     Given an empty working directory
     And a TUF repository that lists "widget"

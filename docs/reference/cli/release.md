@@ -15,6 +15,7 @@ sigillum release sign <product> --backend <backend> --key-id <key> [--role <hash
 sigillum release await <product> [--role <hash>] [--timeout 45m]
 sigillum release publish <product> --backend <backend> --online-key-id <key> [--role <hash>] [--timeout 45m]
 sigillum release refresh --backend <backend> --online-key-id <key>
+sigillum release status [product]
 ```
 
 Who may sign each product is read from the repository's signed files, never from a
@@ -204,3 +205,36 @@ It needs no `--staging`. It refuses the same keys and repositories as `release p
 
 If a product's role has expired when the snapshot is due, the timestamp is still
 published, and the command ends with code 1 and names the product.
+
+## `release status`
+
+Show what each product has published, what is waiting, and when the repository's files
+expire. It needs no key and changes nothing.
+
+```text
+mytool     1.3.2 published, role expires in 61 days
+           1.4.0 waiting for 1 approver
+timestamp  signed 3 hours ago, expires in 13 days
+snapshot   expires in 22 days
+targets    expires in 301 days, changed by 2 of its 3 offline keys
+root       expires in 301 days, changed by 2 of its 3 offline keys
+```
+
+`--staging` is optional here. Without it, nothing that is waiting is shown, so anyone who
+can read the repository can use the command.
+
+| What it says | Meaning |
+|--------------|---------|
+| `waiting for ci, 1 approver` | These signatures are missing. |
+| `has every signature, and isn't published yet` | `release publish` or the notary can publish it now. |
+| `REFUSED by the notary` | The notary's reason follows. |
+| `STOPPED` | An approver braked it, a newer change replaced it, or it waited too long. |
+| `UNKNOWN` | The repository has an outcome for it that the notary didn't write. Someone else can write to that bucket. |
+| `EXPIRED` | Installed tools refuse to update until the file is signed again. |
+| `signed with a key that is being replaced` | The product needs a new release before the old key can be removed. |
+| `its new notary hasn't signed a release yet` | The product needs a release that the notary has checked before the notary can be required. |
+
+Name a product to see its notary, its approvals, every version it lists, and the hash of
+each change that is waiting.
+
+It doesn't show what a notary found in a change it is holding.

@@ -216,7 +216,7 @@ func TestAnOutcomeThatIsNotTheNotarys(t *testing.T) {
 			require.NoError(t, put(b, b.stage(t, "one", time.Now())))
 
 			_, err := b.run(t)
-			require.ErrorIs(t, err, await.ErrOutcome)
+			require.ErrorIs(t, err, releasecmd.ErrOutcome)
 			assert.Equal(t, 1, errorhandling.ExitCode(err))
 		})
 	}

@@ -19,7 +19,7 @@ const OnlineKeyFlag = "online-key-id"
 // CheckNoNotary refuses a repository that a notary publishes, whichever product has it.
 func CheckNoNotary(published publish.Published) error {
 	if published.Targets == nil {
-		return nothingPublished()
+		return NothingPublished()
 	}
 
 	targets, err := repo.Read[metadata.TargetsType](metadata.TARGETS, published.Targets)

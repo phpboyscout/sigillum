@@ -237,6 +237,12 @@ commands:
         hashes:
           cmd.go: ""
         mcp_enabled: false
+      - name: status
+        description: Show what is published, waiting or close to expiring
+        args: MaximumNArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
       - name: await
         description: Wait for the notary to publish a staged release
         args: ExactArgs(1)

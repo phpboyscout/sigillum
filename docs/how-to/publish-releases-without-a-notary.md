@@ -95,6 +95,9 @@ the error names the setting to change. You can't fix that in copies people alrea
 
 ## If it fails
 
+Run `sigillum release status mytool` first. It shows who still has to sign, and what has
+expired.
+
 | What you see | What to do |
 |--------------|------------|
 | Exit code 11 | An approver hasn't signed yet. Run the job again once they have. |

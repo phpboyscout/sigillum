@@ -44,7 +44,7 @@ const (
 type Repository struct {
 	// Dir is the published folder, and Root the file with its root.
 	Dir, Root string
-	// Keys are those of "root", "top", "online", "ci" and "alice", and any an option adds. IDs
+	// Keys are those of "root", "spare", "top", "online", "ci" and "alice", and any an option adds. IDs
 	// are their TUF IDs.
 	Keys map[string]*ecdsa.PrivateKey
 	IDs  map[string]string
@@ -150,7 +150,7 @@ func Publish(ctx context.Context, dir string, now time.Time, options ...Option) 
 		Keys: map[string]*ecdsa.PrivateKey{}, IDs: map[string]string{},
 	}
 
-	for _, name := range []string{"root", "top", "online", "ci", "alice"} {
+	for _, name := range []string{"root", "spare", "top", "online", "ci", "alice"} {
 		if err := r.newKey(name); err != nil {
 			return nil, err
 		}
@@ -183,13 +183,18 @@ func Publish(ctx context.Context, dir string, now time.Time, options ...Option) 
 }
 
 func (r *Repository) first(now time.Time) (publish.Release, error) {
-	by := func(name string) repo.Keyholders {
-		return repo.Keyholders{Keys: []*metadata.Key{r.holder(name)}, Threshold: 1}
+	by := func(names ...string) repo.Keyholders {
+		holders := repo.Keyholders{Threshold: 1}
+		for _, name := range names {
+			holders.Keys = append(holders.Keys, r.holder(name))
+		}
+
+		return holders
 	}
 
 	root, err := repo.NewRoot(repo.TopLevel{
-		Root: by("root"), Targets: by("top"), Snapshot: by("online"), Timestamp: by("online"),
-	}, repo.RootInput{}, now)
+		Root: by("root", "spare"), Targets: by("top"), Snapshot: by("online"), Timestamp: by("online"),
+	}, repo.RootInput{}, now.AddDate(0, 0, -1)) // so that its expiry isn't the targets'
 	if err != nil {
 		return publish.Release{}, errors.Wrap(err, "the root")
 	}

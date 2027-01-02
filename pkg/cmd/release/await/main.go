@@ -2,7 +2,6 @@ package await
 
 import (
 	"context"
-	"crypto"
 	"fmt"
 	"time"
 
@@ -15,17 +14,11 @@ import (
 	"gitlab.com/phpboyscout/sigillum/internal/nextrole"
 	"gitlab.com/phpboyscout/sigillum/internal/releasecmd"
 	"gitlab.com/phpboyscout/sigillum/internal/staging"
-	"gitlab.com/phpboyscout/sigillum/internal/termtext"
 	"gitlab.com/phpboyscout/sigillum/pkg/countersign"
 )
 
-var (
-	// ErrNoNotary is returned for a product that no notary publishes.
-	ErrNoNotary = errors.NewSentinel("sigillum.release.await.no_notary", "no notary publishes that product")
-
-	// ErrOutcome is returned when what is published about the change can't be trusted.
-	ErrOutcome = errors.NewSentinel("sigillum.release.await.outcome", "the repository has an outcome that the notary didn't write for this change")
-)
+// ErrNoNotary is returned for a product that no notary publishes.
+var ErrNoNotary = errors.NewSentinel("sigillum.release.await.no_notary", "no notary publishes that product")
 
 // RunAwait polls, because the notary has no way to call a pipeline back.
 func RunAwait(cmd *cobra.Command, p *props.Props, opts *AwaitOptions) error {
@@ -134,47 +127,16 @@ func look(ctx context.Context, live *releasecmd.Live, change staging.Change) (bo
 
 // stopped is the notary's outcome as an error.
 func stopped(sealed []byte, product nextrole.Product, change staging.Change) error {
-	keys, err := notaryKeys(product)
+	outcome, err := releasecmd.OpenOutcome(sealed, product, change)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // says what is wrong with it
 	}
-
-	outcome, _, err := countersign.Open[countersign.Outcome](sealed, keys)
-	if err != nil {
-		return errors.Wrapf(ErrOutcome, "%s", err)
-	}
-
-	if outcome.Product != change.Product || outcome.Role != change.Hash {
-		return errors.Wrapf(ErrOutcome, "it is about another change of %s", outcome.Product)
-	}
-
-	why := termtext.Line(outcome.Reason)
 
 	if outcome.Result == countersign.Refused {
-		return releasecmd.Refused(why) //nolint:wrapcheck // carries the exit code
+		return releasecmd.Refused(outcome.Reason) //nolint:wrapcheck // carries the exit code
 	}
 
-	return releasecmd.Stopped(string(outcome.Result) + ": " + why) //nolint:wrapcheck // carries the exit code
-}
-
-func notaryKeys(product nextrole.Product) (map[string]crypto.PublicKey, error) {
-	keys := map[string]crypto.PublicKey{}
-
-	for _, id := range product.Layout.Policy.Required[tuf.NotarySigner] {
-		key := product.Targets.Signed.Delegations.Keys[id]
-		if key == nil {
-			continue // another of the notary's keys may still do
-		}
-
-		public, err := key.ToPublicKey()
-		if err != nil {
-			return nil, errors.Wrap(err, "the notary's key")
-		}
-
-		keys[id] = public
-	}
-
-	return keys, nil
+	return releasecmd.Stopped(string(outcome.Result) + ": " + outcome.Reason) //nolint:wrapcheck // carries the exit code
 }
 
 func say(cmd *cobra.Command, what string, change staging.Change) error {
