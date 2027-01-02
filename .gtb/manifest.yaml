@@ -34,6 +34,9 @@ properties:
       - config/path
       - doctor/report
   docs_layout: diataxis
+  config:
+    not_from_project:
+      - release.**
 release_source:
   type: gitlab
   backend: gitlab
@@ -213,6 +216,18 @@ commands:
       - name: check
         description: Say what each file changes, who has signed it, and who hasn't
         args: ExactArgs(1)
+        hashes:
+          cmd.go: ""
+        mcp_enabled: false
+  - name: release
+    description: Publish releases through a TUF repository
+    hashes:
+      cmd.go: ""
+    mcp_enabled: false
+    commands:
+      - name: stage
+        description: Upload a release's archives, and the file that lists them, for signing
+        args: ExactArgs(2)
         hashes:
           cmd.go: ""
         mcp_enabled: false

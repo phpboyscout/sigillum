@@ -1,0 +1,92 @@
+---
+title: release
+description: Reference for sigillum release, the commands a pipeline runs to put a product's releases through a TUF repository. Where the buckets are set, the flags, what is refused and what release stage uploads.
+tags: [reference, cli, release, tuf, pipeline]
+---
+
+# `release`
+
+Put a product's releases through a TUF repository. None of these commands is offered
+to agents over MCP.
+
+```text
+sigillum release stage <product> <version> --commit <id> [--dir dist] [--checksums checksums.txt] [--channel stable]
+```
+
+Who may sign each product is read from the repository's signed files, never from a
+flag or a setting. To change it, [hold a root ceremony](../../how-to/hold-a-root-ceremony.md).
+The design is
+[sigillum spec 0010](https://gitlab.com/phpboyscout/sigillum/-/wikis/specs/0010-release-and-root-commands).
+
+## Where the repository is
+
+Every command needs these. They have no defaults.
+
+| Flag | Variable | What it is |
+|------|----------|------------|
+| `--repository` | `SIGILLUM_RELEASE_BUCKETS_REPOSITORY` | The bucket or folder that clients update from. |
+| `--staging` | `SIGILLUM_RELEASE_BUCKETS_STAGING` | The bucket or folder that holds a release until it is published. |
+| `--root` | `SIGILLUM_RELEASE_ROOT` | A file with the newest root you trust. Don't take it from the bucket, because the bucket is checked against it. |
+
+You can set them in your own config file too. See the
+[configuration reference](../config/index.md#release-keys). A project's
+`.sigillum.yaml` can't set them.
+
+A place is a folder, or one of these addresses:
+
+| Service | Address |
+|---------|---------|
+| Amazon S3, and stores that work like it | `s3://my-bucket?region=eu-west-1` |
+| Google Cloud Storage | `gs://my-bucket` |
+| Azure Blob Storage | `azblob://my-container` |
+
+Passwords come from each service's usual variables and files. sigillum never makes a
+bucket or a folder. One that isn't there is an error, so a mistyped name can't look
+like a new repository.
+
+## `release stage`
+
+Work out the product's next role, which is the signed file that lists every release,
+and upload it to staging with the archives. Nothing is signed or published.
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--commit` | *(required)* | Full ID of the commit the release was built from. |
+| `--dir` | `dist` | Folder with the archives and their checksums file. |
+| `--checksums` | `checksums.txt` | Name of the checksums file in that folder. |
+| `--channel` | `stable` | Channel to release on. Each has its own newest version. |
+
+The version can start with a `v`, which is dropped.
+
+### Which files are staged
+
+Those in the checksums file whose names end in a platform and a usual archive
+extension, such as `mytool_linux_amd64.tar.gz` or `mytool_Darwin_arm64.zip`. Each is
+checked against the checksums file, and listed as
+`<product>_<version>_<os>_<arch>` with its own extension. Other files, such as
+packages and SBOMs, are left out and named in the output.
+
+### What happens to older releases
+
+They stay listed, and so does the version floor. A platform that this release has
+nothing for stays on its last version, and the output says so.
+
+The exception is a product that is moving to a notary. Releases that the notary never
+signed are dropped from the list. If the signed policy says to keep them, they are
+marked as not checked by the notary.
+
+### Running it again
+
+Staging the same release twice uploads only what is missing. If staging already holds
+a different change that could be published next, the output warns you and names it.
+
+### What is refused
+
+| Refused | Why |
+|---------|-----|
+| A repository with nothing published | The root and the top-level targets go out before the first release. |
+| A repository that doesn't verify under `--root` | It may not be yours. |
+| A product that the top-level targets don't list | Nobody could sign it. |
+| A version that is already published, or is below the floor | Clients wouldn't install it. |
+| A short commit ID | It could come to mean another commit. |
+| An archive that doesn't match the checksums file | It isn't the one that was built. |

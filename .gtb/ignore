@@ -52,3 +52,6 @@ pkg/cmd/ceremony/key/*
 pkg/cmd/ceremony/prepare/*
 pkg/cmd/ceremony/sign/*
 pkg/cmd/ceremony/check/*
+# The release group (spec 0010).
+pkg/cmd/release/*
+pkg/cmd/release/stage/*

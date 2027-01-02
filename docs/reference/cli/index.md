@@ -19,6 +19,7 @@ defaults, failure modes and flag combinations that `--help` has no room for.
 | [`keys`](keys.md) | Manage signing keys: `generate`, `generate-image`, `mint`, `wkd`, `minisign`, `publish`, `rotate`. |
 | [`revoke`](revoke.md) | Issue a signed revocation list, so that installed copies of a tool stop trusting a plugin signing key, a plugin build or a version of the tool. |
 | [`root`](root.md) | Make a TUF repository's offline keys, and sign the files that say who may sign releases: `key`, `prepare`, `sign`, `check`. |
+| [`release`](release.md) | Put a product's releases through a TUF repository: `stage`. |
 | [`decrypt`](decrypt.md) | Read an OpenPGP message addressed to a KMS-backed certificate. |
 | [`certificate`](certificate.md) | Assemble a publishable certificate whose keys both live in a key service. |
 

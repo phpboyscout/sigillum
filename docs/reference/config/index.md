@@ -1,6 +1,6 @@
 ---
 title: Configuration reference
-description: Every configuration key sigillum reads, where config files are looked for, how layers resolve, why the SIGILLUM_ environment prefix does nothing, and what config trust protects.
+description: Every configuration key sigillum reads, where config files are looked for, how layers resolve, which SIGILLUM_ variables are read, and what config trust protects.
 tags: [reference, configuration, config, layers, environment]
 ---
 
@@ -30,8 +30,9 @@ with STS, because the SDK builds its STS client from the same configuration.
 With an SSO profile, the SSO sign-in calls go to the profile's `sso_region`
 instead, whichever command runs.
 
-What is configurable is the surrounding framework: logging, self-update,
-telemetry, and the GitLab connection that self-update uses.
+What is configurable is where the [`release`](../cli/release.md) commands find a
+TUF repository, and the surrounding framework: logging, self-update, telemetry, and
+the GitLab connection that self-update uses.
 
 ## Where configuration files are looked for
 
@@ -86,8 +87,9 @@ Highest precedence first:
 
 ## Why `SIGILLUM_LOG_LEVEL` does nothing
 
-There is **no environment-variable layer**. Setting `SIGILLUM_LOG_LEVEL=debug`,
-or any other `SIGILLUM_`-prefixed variable, changes nothing:
+There is **no environment-variable layer**. Setting `SIGILLUM_LOG_LEVEL=debug`
+changes nothing. The only `SIGILLUM_` variables that are read are those of the
+[release keys](#release-keys):
 
 ```console
 $ SIGILLUM_LOG_LEVEL=debug sigillum config get log.level
@@ -96,7 +98,7 @@ info
 
 The framework supports an environment layer, but it is only installed when the
 tool declares an environment prefix, and sigillum does not declare one. Without
-it, no environment variable is consulted for configuration at all.
+it, no environment variable is consulted for the other keys.
 
 Earlier versions of this page said any setting could be overridden with a
 `SIGILLUM_` prefix. That was never true of this binary. Use `--config`, a
@@ -105,6 +107,20 @@ project-local `.sigillum.yaml`, or the relevant flag instead.
 The environment still matters in two places that are *not* the config store:
 the AWS SDK credential chain used by the `aws-kms` backend, and
 `SOURCE_DATE_EPOCH` on the minisign signing path.
+
+## Release keys
+
+They say where the [`release`](../cli/release.md) commands find a TUF repository. A
+flag wins over the variable, and the variable wins over the key.
+
+| Key | Flag | Variable | What it is |
+|---|---|---|---|
+| `release.buckets.repository` | `--repository` | `SIGILLUM_RELEASE_BUCKETS_REPOSITORY` | The bucket or folder that clients update from. |
+| `release.buckets.staging` | `--staging` | `SIGILLUM_RELEASE_BUCKETS_STAGING` | The bucket or folder that holds a release until it is published. |
+| `release.root` | `--root` | `SIGILLUM_RELEASE_ROOT` | A file with the newest root you trust. |
+
+None has a default. A project file can never set them, trusted or not. Otherwise
+someone who can edit a repository could point you at buckets of their own.
 
 ## Logging keys
 
@@ -184,8 +200,8 @@ The protected set is:
 - the framework's AI provider and plugin settings, which no sigillum command
   uses
 
-`config.sources` is stricter still: a project file can never set it, trusted or
-not.
+`config.sources` and `release` are stricter still: a project file can never set
+them, trusted or not.
 
 A repository you clone must not be able to choose the server your GitLab token
 is sent to, weaken self-update verification, or flip telemetry consent, by

@@ -16,6 +16,7 @@ import (
 	certificate "gitlab.com/phpboyscout/sigillum/pkg/cmd/certificate"
 	decrypt "gitlab.com/phpboyscout/sigillum/pkg/cmd/decrypt"
 	keys "gitlab.com/phpboyscout/sigillum/pkg/cmd/keys"
+	release "gitlab.com/phpboyscout/sigillum/pkg/cmd/release"
 	revoke "gitlab.com/phpboyscout/sigillum/pkg/cmd/revoke"
 	sign "gitlab.com/phpboyscout/sigillum/pkg/cmd/sign"
 	"os"
@@ -32,6 +33,7 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 	l := logger.NewCharm(os.Stderr, logger.WithTimestamp(true), logger.WithLevel(logger.InfoLevel))
 
 	tool := props.Tool{
+		Config:      props.ConfigSpec{NotFromProject: []string{"release.**"}},
 		Description: "Sign releases and container images with OpenPGP, minisign or cosign signatures, and read encrypted reports, using keys in AWS KMS or local files",
 		Features:    props.SetFeatures(props.Disable(props.InitCmd), props.Enable(props.ConfigCmd), props.Enable(forge.GitlabFeature)),
 		MCP: props.MCPConfig{
@@ -59,7 +61,7 @@ func NewCmdRoot(v version.Info) (*setup.Command, *props.Props, error) {
 		return nil, nil, err
 	}
 
-	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p), revoke.NewCmdRevoke(p), ceremony.NewCmdCeremony(p))
+	rootCmd := gtbRoot.NewCmdRoot(p, decrypt.NewCmdDecrypt(p), certificate.NewCmdCertificate(p), sign.NewCmdSign(p), keys.NewCmdKeys(p), revoke.NewCmdRevoke(p), ceremony.NewCmdCeremony(p), release.NewCmdRelease(p))
 
 	return rootCmd, p, nil
 }
